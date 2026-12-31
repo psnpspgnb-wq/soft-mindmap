@@ -1,6 +1,6 @@
 "use strict";
-/* Soft Mind v0.2.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.2.0";
+/* Soft Mind v0.2.1 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.2.1";
 const BRANCH_COLORS = ["#2f7a7a", "#4663a8", "#527f45", "#96683c", "#735a8c", "#96485c"];
 const BRANCH_COLORS_DARK = ["#5fb3b3", "#87a3dd", "#8fbf7f", "#c99a68", "#ab92c4", "#c47f92"];
 const LEGACY_BRANCH_COLORS = { "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5 };
