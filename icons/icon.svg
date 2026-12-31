@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#f6f1ea"/>
-  <rect x="56" y="56" width="400" height="400" rx="92" fill="#fffaf3"/>
-  <path d="M196 256 C 256 256, 268 168, 336 168" fill="none" stroke="#b6542f" stroke-width="17" stroke-linecap="round"/>
-  <path d="M196 256 C 256 256, 268 256, 336 256" fill="none" stroke="#2f766e" stroke-width="17" stroke-linecap="round"/>
-  <path d="M196 256 C 256 256, 268 344, 336 344" fill="none" stroke="#9c6a14" stroke-width="17" stroke-linecap="round"/>
-  <circle cx="168" cy="256" r="46" fill="#fffaf3" stroke="#e85d0c" stroke-width="15"/>
-  <circle cx="356" cy="168" r="30" fill="#b6542f"/>
-  <circle cx="356" cy="256" r="30" fill="#2f766e"/>
-  <circle cx="356" cy="344" r="30" fill="#9c6a14"/>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <rect x="56" y="56" width="400" height="400" rx="92" fill="#f7f7f5" stroke="#e7e7e5" stroke-width="4"/>
+  <path d="M196 256 C 256 256, 268 168, 336 168" fill="none" stroke="#a85b3f" stroke-width="17" stroke-linecap="round"/>
+  <path d="M196 256 C 256 256, 268 256, 336 256" fill="none" stroke="#47756e" stroke-width="17" stroke-linecap="round"/>
+  <path d="M196 256 C 256 256, 268 344, 336 344" fill="none" stroke="#8f6b1f" stroke-width="17" stroke-linecap="round"/>
+  <circle cx="168" cy="256" r="46" fill="#ffffff" stroke="#f47732" stroke-width="15"/>
+  <circle cx="356" cy="168" r="30" fill="#a85b3f"/>
+  <circle cx="356" cy="256" r="30" fill="#47756e"/>
+  <circle cx="356" cy="344" r="30" fill="#8f6b1f"/>
 </svg>

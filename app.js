@@ -1,15 +1,16 @@
 "use strict";
-/* Soft Mind v0.3.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.3.0";
-/* v0.3.0 palette: warm porcelain white + orange. Branch colours are warm-led
-   (terracotta / amber / olive / plum) with two muted cool anchors (teal, slate)
-   only where distinction needs them. See docs/DESIGN.md. */
-const BRANCH_COLORS = ["#b6542f", "#9c6a14", "#687a35", "#2f766e", "#4d6885", "#7c4a63"];
-const BRANCH_COLORS_DARK = ["#e08a5f", "#d9a84e", "#a9bc72", "#63b3a6", "#8fb0cc", "#c48aa6"];
+/* Soft Mind v0.4.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.4.0";
+/* v0.4.0 palette (Issue #14): white ground, orange accent. Branch colours are
+   desaturated so the canvas stays calm; they only carry distinction.
+   See docs/DESIGN.md for tokens. */
+const BRANCH_COLORS = ["#a85b3f", "#8f6b1f", "#67783e", "#47756e", "#546b85", "#7e5a72"];
+const BRANCH_COLORS_DARK = ["#e8a17c", "#d9b45c", "#a9bc72", "#7fb3ab", "#9db1c7", "#c29db2"];
 const LEGACY_BRANCH_COLORS = {
   "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5,
-  "#2f7a7a": 0, "#4663a8": 1, "#527f45": 2, "#96683c": 3, "#735a8c": 4, "#96485c": 5 };
-const EDGE_WIDTH = 3.2, EDGE_HALO_WIDTH = 6.4;
+  "#2f7a7a": 0, "#4663a8": 1, "#527f45": 2, "#96683c": 3, "#735a8c": 4, "#96485c": 5,
+  "#b6542f": 0, "#9c6a14": 1, "#687a35": 2, "#2f766e": 3, "#4d6885": 4, "#7c4a63": 5 };
+const EDGE_WIDTH = 2.6, EDGE_HALO_WIDTH = 5.2;
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
 const AI_TEMPLATES = {
@@ -425,7 +426,7 @@ function buildExportSVG(map, detail, dark) {
   const pad = 40, W = bounds.maxX - bounds.minX + pad * 2, H = bounds.maxY - bounds.minY + pad * 2;
   const ox = -bounds.minX + pad, oy = -bounds.minY + pad;
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const bg = dark ? "#211812" : "#f6f1ea", surface = dark ? "#2c2018" : "#fffaf3", ink = dark ? "#f7eadc" : "#33261d";
+  const bg = dark ? "#17181a" : "#ffffff", surface = dark ? "#1f2023" : "#ffffff", ink = dark ? "#ececee" : "#202124", border = dark ? "#3d3e43" : "#d8d8d4";
   let edges = "", boxes = "";
   walk(map, node => {
     const p = pos[node.id]; if (!p) return;
@@ -438,14 +439,14 @@ function buildExportSVG(map, detail, dark) {
     });
     const sub = detail && node.task && node.task.enabled
       ? [node.task.assignee, node.task.due, STATUS_LABEL[node.task.status]].filter(Boolean).join(" ・ ") : "";
-    boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="18" fill="${surface}"/>` +
+    boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="12" fill="${surface}" stroke="${border}"/>` +
       `<rect x="${p.x + ox}" y="${p.y + oy}" width="5" height="${p.h}" rx="2.5" fill="${branchColor(map, node, dark)}"/>` +
       `<text x="${p.x + ox + 16}" y="${p.y + oy + 30}" font-family="sans-serif" font-size="15" font-weight="600" fill="${ink}">${esc(node.text)}</text>` +
-      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#cbb49c" : "#6f5d4f"}">${esc(sub)}</text>` : "") + `</g>`;
+      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#a3a8b3" : "#6b7280"}">${esc(sub)}</text>` : "") + `</g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${bg}"/>${edges}${boxes}</svg>`;
 }
-const AVATAR_COLORS = ["#b6542f", "#9c6a14", "#687a35", "#2f766e", "#4d6885", "#7c4a63", "#a63d00"];
+const AVATAR_COLORS = ["#a85b3f", "#8f6b1f", "#67783e", "#47756e", "#546b85", "#7e5a72", "#c7500f"];
 function avatarColor(name) {
   let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 997;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
@@ -518,15 +519,13 @@ function toast(msg) {
 function markDirty() {
   const map = currentMap(); if (map) map.updatedAt = new Date().toISOString();
   const ss = $("#save-state");
-  ss.className = "saving"; ss.setAttribute("aria-label", "保存中"); ss.title = "保存中";
-  ss.innerHTML = '<span class="save-dot" aria-hidden="true"></span>';
+  ss.className = "saving";
+  ss.innerHTML = '<span class="save-dot" aria-hidden="true"></span>保存中';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const ok = await store.save(state);
     ss.className = ok ? "saved" : "save-error";
-    ss.setAttribute("aria-label", ok ? "保存済み" : "保存できませんでした");
-    ss.title = ok ? "保存済み" : "保存できませんでした";
-    ss.innerHTML = icon(ok ? "check" : "alert");
+    ss.innerHTML = icon(ok ? "check" : "alert") + (ok ? "保存済み" : "保存できませんでした");
     if (!ok) toast("保存できませんでした。JSONでバックアップしてください。");
   }, 350);
 }
@@ -552,7 +551,7 @@ function applyTheme() {
   const dark = state.theme === "dark" || (state.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#btn-theme").innerHTML = icon(dark ? "sun" : "moon");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#211812" : "#f6f1ea";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#17181a" : "#ffffff";
 }
 
 /* ---------- rendering ---------- */
@@ -570,8 +569,6 @@ function setView(v) {
   $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
   const railBtns = $$("#rail button");
   railBtns.forEach(b => b.classList.toggle("active", b.dataset.view === v));
-  const ri = railBtns.findIndex(b => b.dataset.view === v);
-  if (ri >= 0) $("#rail").style.setProperty("--rail-i", ri);
   const map = currentMap();
   if (v === "outline" && map) $("#outline-text").value = mapToMarkdown(map);
   if (v === "editor") requestAnimationFrame(() => renderEditor());
@@ -587,13 +584,13 @@ function renderHome() {
     const stats = dashboardStats([map]);
     const root = map.nodes[map.rootId];
     const bars = root.children.slice(0, 6).map(cid =>
-      `<i style="background:${branchColor(map, map.nodes[cid])}"></i>`).join("") || `<i style="background:#b8a48e"></i>`;
+      `<i style="background:${branchColor(map, map.nodes[cid])}"></i>`).join("") || `<i style="background:#d8d8d4"></i>`;
     const count = Object.keys(map.nodes).length;
     const date = new Date(map.updatedAt).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" });
     return `<div class="map-card" role="button" tabindex="0" data-open="${map.id}" aria-label="${esc(map.title)}を開く">
       <div class="branches">${bars}</div>
       <h2>${esc(map.title)}</h2>
-      <div class="meta" aria-label="ノード ${count}、タスク ${stats.total}、${date} 更新"><span>${icon("map")}${count}</span><span>${icon("task")}${stats.total}</span><span>${icon("cal")}${date}</span></div>
+      <div class="meta"><span>ノード ${count}</span><span>タスク ${stats.total}</span><span>${date} 更新</span></div>
       <div class="card-foot">
         <div class="progress-track"><i style="width:${stats.pct}%"></i></div>
         <span class="pct">${stats.total ? stats.pct + "%" : "—"}</span>
@@ -719,13 +716,13 @@ function renderDashboard() {
   const map = currentMap(); if (!map) return;
   const stats = dashboardStats([map]);
   const branches = branchStats(map);
-  $("#dash-scope").textContent = map.title;
+  $("#dash-scope").textContent = "「" + map.title + "」のタスクの進み具合です。";
   const C = 2 * Math.PI * 72;
   const personRows = stats.byPerson.map(p => {
     const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
     return `<div class="bar-row"><div class="who"><span class="avatar" style="background:${avatarColor(p.name)}">${esc(p.name.slice(0, 1))}</span><span>${esc(p.name)}</span></div>
       <div class="progress-track"><i style="width:${pct}%"></i></div><div class="num">${p.done}/${p.total}</div></div>`;
-  }).join("") || `<p class="empty-ic" aria-label="タスクがありません">${icon("task")}</p>`;
+  }).join("") || `<p class="empty-msg">担当の付いたタスクはまだありません。詳細モードでノードをタスクにすると、ここに集まります。</p>`;
   const statusRows = ["doing", "todo", "hold", "done"].map(s => {
     const n = stats.byStatus[s] || 0, pct = stats.total ? Math.round(n / stats.total * 100) : 0;
     return `<div class="bar-row"><div class="who"><span>${STATUS_LABEL[s]}</span></div>
@@ -738,7 +735,7 @@ function renderDashboard() {
     const ds = dueState(t.task);
     return `<button class="due-row" data-jump="${t.nodeId}"><time class="${ds}">${esc(t.task.due.slice(5).replace("-", "/"))}</time>
       <span class="t">${esc(t.text)}</span><span class="who">${esc(t.task.assignee || "")}</span></button>`;
-  }).join("") || `<p class="empty-ic" aria-label="期日のあるタスクがありません">${icon("cal")}</p>`;
+  }).join("") || `<p class="empty-msg">期日のあるタスクはありません。少し深呼吸できます。</p>`;
   $("#dash-body").innerHTML = `
     <div class="dash-top">
       <div class="dial" role="img" aria-label="完了率 ${stats.pct}%">
@@ -747,15 +744,15 @@ function renderDashboard() {
         <div class="dial-center"><b>${stats.pct}%</b><span>${stats.done} / ${stats.total}</span></div>
       </div>
       <div class="dash-alerts">
-        <button class="alert-row overdue" data-filter="overdue" aria-label="期限切れ ${stats.overdue.length}件" title="期限切れ"><span class="alert-ic">${icon("alert")}</span><b>${stats.overdue.length}</b></button>
-        <button class="alert-row" data-filter="soon" aria-label="今週が期日 ${stats.soon.length}件" title="今週が期日"><span class="alert-ic">${icon("clock")}</span><b>${stats.soon.length}</b></button>
-        <button class="alert-row" data-filter="all" aria-label="タスク総数 ${stats.total}件" title="タスク総数"><span class="alert-ic">${icon("task")}</span><b>${stats.total}</b></button>
+        <button class="alert-row overdue" data-filter="overdue"><b>${stats.overdue.length}</b><span><span class="lbl">期限切れ</span><br><span class="sub">押すとマップで絞り込みます</span></span></button>
+        <button class="alert-row" data-filter="soon"><b>${stats.soon.length}</b><span><span class="lbl">今週が期日</span><br><span class="sub">押すとマップで絞り込みます</span></span></button>
+        <button class="alert-row" data-filter="all"><b>${stats.total}</b><span><span class="lbl">タスク総数</span><br><span class="sub">押すと絞り込みを外します</span></span></button>
       </div>
     </div>
     <div class="dash-cols">
-      <div class="dash-panel"><h2 class="panel-ic" aria-label="担当者別" title="担当者別">${icon("user")}</h2>${personRows}</div>
-      <div class="dash-panel"><h2 class="panel-ic" aria-label="状態別" title="状態別">${icon("half")}</h2>${statusRows}<h2 class="panel-ic" style="margin-top:22px" aria-label="枝別" title="枝別">${icon("branch")}</h2>${branchRows}</div>
-      <div class="dash-panel"><h2 class="panel-ic" aria-label="直近の期日" title="直近の期日">${icon("cal")}</h2>${dueRows}</div>
+      <div class="dash-panel"><h2>担当者別</h2>${personRows}</div>
+      <div class="dash-panel"><h2>状態別</h2>${statusRows}<h2 style="margin-top:var(--s6)">枝別</h2>${branchRows}</div>
+      <div class="dash-panel"><h2>直近の期日</h2>${dueRows}</div>
     </div>`;
 }
 
@@ -774,7 +771,7 @@ function renderTasks() {
     ${list.map(t => {
       const ds = dueState(t.task);
       return `<div class="task-row ${t.task.status === "done" ? "done" : ""}">
-        <button class="task-check" data-check="${t.nodeId}" aria-label="完了を切り替える">${icon("task")}</button>
+        <button class="task-check" data-check="${t.nodeId}" aria-label="「${esc(t.text)}」の完了を切り替える">${icon("check")}</button>
         <button class="body" data-jump="${t.nodeId}" style="text-align:left">
           <span class="title">${esc(t.text)}</span>
           <span class="sub"><span>${esc(t.path || map.title)}</span>
@@ -783,15 +780,27 @@ function renderTasks() {
           <span>${STATUS_LABEL[t.task.status]}</span></span>
         </button></div>`;
     }).join("")}</div>`).join("")
-    : `<p class="empty-ic" aria-label="タスクがありません">${icon("task")}</p>`;
+    : `<p class="empty-msg">タスクはまだありません。詳細モードでノードを選んで「タスク」を押すと、ここに並びます。</p>`;
 }
 
 /* ---------- sheets ---------- */
+let sheetReturnFocus = null;
 function openSheet(id) {
+  const sheet = document.getElementById(id);
+  if (!sheet) return;
+  if ($("#sheet-backdrop").hidden) sheetReturnFocus = document.activeElement;
   $("#sheet-backdrop").hidden = false;
   $$(".sheet").forEach(s => { s.hidden = s.id !== id; });
+  const first = sheet.querySelector("input, select, textarea, button:not(.sheet-close)") || sheet.querySelector(".sheet-close");
+  if (first) setTimeout(() => first.focus(), 30);
 }
-function closeSheets() { $("#sheet-backdrop").hidden = true; $$(".sheet").forEach(s => { s.hidden = true; }); }
+function closeSheets() {
+  if ($("#sheet-backdrop").hidden) return;
+  $("#sheet-backdrop").hidden = true;
+  $$(".sheet").forEach(s => { s.hidden = true; });
+  if (sheetReturnFocus && sheetReturnFocus.focus) sheetReturnFocus.focus();
+  sheetReturnFocus = null;
+}
 
 /* ---------- node operations ---------- */
 function addNode(kind) {
@@ -829,7 +838,7 @@ function deleteNode(id) {
   const map = currentMap(); const node = map.nodes[id];
   if (!node || id === map.rootId) { toast("中心テーマは削除できません。"); return; }
   const count = descendants(map, id).length;
-  if (count && !confirm(`「${node.text}」と、その下の${count}件を削除しますか？`)) return;
+  if (!confirm(count ? `「${node.text}」と、その下の${count}件を削除しますか？` : `「${node.text}」を削除しますか？`)) return;
   snapshot();
   const parent = map.nodes[node.parentId];
   const idx = parent.children.indexOf(id);
@@ -981,7 +990,7 @@ function bindEvents() {
     <button class="template-btn" data-template="${t.key}">
       <span class="branches">${(t.branches.length ? t.branches : [[""]]).slice(0, 4).map((b, i) =>
         `<i style="background:${BRANCH_COLORS[i % BRANCH_COLORS.length]};width:${26 + i * 5}px"></i>`).join("")}</span>
-      <b>${t.name}</b>
+      <span><b>${t.name}</b><span class="tpl-desc">${t.desc}</span></span>
     </button>`).join("");
   $("#template-list").addEventListener("click", e => {
     const btn = e.target.closest("[data-template]"); if (!btn) return;
@@ -1158,6 +1167,7 @@ function bindEvents() {
   $$(".sheet-close").forEach(b => b.addEventListener("click", closeSheets));
 
   document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("#sheet-backdrop").hidden) { e.preventDefault(); closeSheets(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
     if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button")) return;
@@ -1228,7 +1238,11 @@ function bindEvents() {
       snapshot();
       node.task.status = node.task.status === "done" ? "todo" : "done";
       node.task.progress = node.task.status === "done" ? 100 : 0;
-      renderAll(); markDirty(); return;
+      renderAll(); markDirty();
+      const all = collectTasks([map]);
+      if (node.task.status === "done" && all.length && all.every(t => t.task.status === "done"))
+        toast("全部片づきました。いい流れです。");
+      return;
     }
     const jump = e.target.closest("[data-jump]");
     if (jump) { setView("editor"); selectNode(jump.dataset.jump, true); }
@@ -1301,7 +1315,7 @@ function bindEvents() {
     walk(map, (node, depth, path) => { if (node.text.includes(q)) hits.push({ node, path }); });
     $("#search-results").innerHTML = hits.slice(0, 30).map(h =>
       `<button data-hit="${h.node.id}">${esc(h.node.text)}<div class="path">${esc(h.path.join(" / "))}</div></button>`).join("")
-      || `<p class="empty-ic" aria-label="見つかりませんでした">${icon("search")}</p>`;
+      || `<p class="empty-msg">見つかりませんでした。別の言葉で探してみてください。</p>`;
   });
   $("#search-results").addEventListener("click", e => {
     const b = e.target.closest("[data-hit]"); if (!b) return;
