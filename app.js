@@ -1,6 +1,6 @@
 "use strict";
-/* Soft Mind v0.2.1 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.2.1";
+/* Soft Mind v0.2.2 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.2.2";
 const BRANCH_COLORS = ["#2f7a7a", "#4663a8", "#527f45", "#96683c", "#735a8c", "#96485c"];
 const BRANCH_COLORS_DARK = ["#5fb3b3", "#87a3dd", "#8fbf7f", "#c99a68", "#ab92c4", "#c47f92"];
 const LEGACY_BRANCH_COLORS = { "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5 };
@@ -619,8 +619,8 @@ function renderEditor() {
     </div>`;
   });
   edgesEl.innerHTML = edges;
-  edgesEl.setAttribute("width", Math.max(1, bounds.maxX + 80));
-  edgesEl.setAttribute("height", Math.max(1, bounds.maxY - bounds.minY + 80));
+  edgesEl.setAttribute("width", Math.max(1, bounds.maxX + 80)); edgesEl.style.width = Math.max(1, bounds.maxX + 80) + "px";
+  edgesEl.setAttribute("height", Math.max(1, bounds.maxY - bounds.minY + 80)); edgesEl.style.height = Math.max(1, bounds.maxY - bounds.minY + 80) + "px";
   edgesEl.style.transform = `translate(0px,${bounds.minY - 40}px)`;
   edgesEl.setAttribute("viewBox", `0 ${bounds.minY - 40} ${Math.max(1, bounds.maxX + 80)} ${Math.max(1, bounds.maxY - bounds.minY + 80)}`);
   nodesEl.innerHTML = html;

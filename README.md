@@ -11,7 +11,7 @@
 要件は [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)、デザイン方針は [docs/DESIGN.md](docs/DESIGN.md)、
 エンジン判断は [docs/ENGINE.md](docs/ENGINE.md) を参照。開発はGitHub Issueで管理する。
 
-## v0.2.1
+## v0.2.2
 メニューをアイコンのみにし（選択中は滑るピル＋コーラルの点）、説明文を削って配置と状態変化で伝わるUIへ。枝の線を太く濃く（下敷き線付き）し、ダークでも見える色に調整。
 
 ## v0.1.1

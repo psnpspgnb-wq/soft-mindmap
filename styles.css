@@ -92,7 +92,7 @@ h3{font-size:14px;margin:20px 0 10px;color:var(--muted)}
 #canvas-wrap{position:absolute;inset:0;overflow:hidden;touch-action:none;
   background-image:radial-gradient(var(--surface-2) 1.3px,transparent 1.3px);background-size:26px 26px}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
-#edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;width:auto;height:auto}
 #edges path{fill:none;stroke-width:2.4;stroke-linecap:round;opacity:.75}
 .node{position:absolute;background:var(--surface);box-shadow:var(--raised-s);border-radius:18px;
   padding:10px 14px 10px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;
