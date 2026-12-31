@@ -1,23 +1,23 @@
-/* Soft Mind — soft UI: one ceramic surface, dual shadows, coral only for the active thing */
+/* Soft Mind — soft UI: warm porcelain white, dual taupe shadows, orange only for the active thing */
 :root{
-  --ground:#edf0f4; --surface:#f2f4f8; --surface-2:#e7ebf1;
-  --ink:#2b3440; --muted:#5b6779; --accent:#ff6b57; --accent-ink:#c93a26;
-  --danger:#b3271e; --ok:#2e7d5b;
-  --raised:8px 8px 16px rgba(163,177,198,.55),-8px -8px 16px rgba(255,255,255,.95);
-  --raised-s:4px 4px 9px rgba(163,177,198,.5),-4px -4px 9px rgba(255,255,255,.95);
-  --inset:inset 4px 4px 8px rgba(163,177,198,.5),inset -4px -4px 8px rgba(255,255,255,.95);
-  --inset-s:inset 2px 2px 5px rgba(163,177,198,.55),inset -2px -2px 5px rgba(255,255,255,.9);
+  --ground:#f6f1ea; --surface:#fffaf3; --surface-2:#efe5d8;
+  --ink:#33261d; --muted:#6f5d4f; --accent:#e85d0c; --accent-ink:#a63d00;
+  --danger:#b3261e; --ok:#3f7a4e;
+  --raised:8px 8px 16px rgba(166,139,112,.42),-8px -8px 16px rgba(255,255,255,.95);
+  --raised-s:4px 4px 9px rgba(166,139,112,.4),-4px -4px 9px rgba(255,255,255,.95);
+  --inset:inset 4px 4px 8px rgba(166,139,112,.38),inset -4px -4px 8px rgba(255,255,255,.95);
+  --inset-s:inset 2px 2px 5px rgba(166,139,112,.42),inset -2px -2px 5px rgba(255,255,255,.9);
   --r-card:24px; --r-ctl:16px;
   --font:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
 }
 html[data-theme="dark"]{
-  --ground:#222831; --surface:#272f3a; --surface-2:#1e242e;
-  --ink:#e8ecf2; --muted:#a7b2c2; --accent:#ff6b57; --accent-ink:#ff9a8a;
-  --danger:#ff8a7a; --ok:#7fc9a8;
-  --raised:8px 8px 16px rgba(10,14,20,.6),-6px -6px 14px rgba(70,84,104,.35);
-  --raised-s:4px 4px 9px rgba(10,14,20,.55),-3px -3px 8px rgba(70,84,104,.3);
-  --inset:inset 4px 4px 8px rgba(10,14,20,.6),inset -3px -3px 8px rgba(70,84,104,.3);
-  --inset-s:inset 2px 2px 5px rgba(10,14,20,.6),inset -2px -2px 5px rgba(70,84,104,.28);
+  --ground:#211812; --surface:#2c2018; --surface-2:#1a120d;
+  --ink:#f7eadc; --muted:#cbb49c; --accent:#ff8a3d; --accent-ink:#ffb27a;
+  --danger:#ff9a86; --ok:#9ccb9b;
+  --raised:8px 8px 16px rgba(8,4,2,.65),-6px -6px 14px rgba(255,190,140,.13);
+  --raised-s:4px 4px 9px rgba(8,4,2,.6),-3px -3px 8px rgba(255,190,140,.11);
+  --inset:inset 4px 4px 8px rgba(8,4,2,.65),inset -3px -3px 8px rgba(255,190,140,.11);
+  --inset-s:inset 2px 2px 5px rgba(8,4,2,.6),inset -2px -2px 5px rgba(255,190,140,.1);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -96,7 +96,7 @@ h3{font-size:14px;margin:20px 0 10px;color:var(--muted)}
 #edges path{fill:none;stroke-width:2.4;stroke-linecap:round;opacity:.75}
 .node{position:absolute;background:var(--surface);box-shadow:var(--raised-s);border-radius:18px;
   padding:10px 14px 10px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;
-  border-left:5px solid var(--branch,#8a97a8);transition:box-shadow .18s ease;max-width:270px}
+  border-left:5px solid var(--branch,#b8a48e);transition:box-shadow .18s ease;max-width:270px}
 .node .node-text{font-weight:600;word-break:break-word;white-space:pre-wrap}
 .node.root{border-radius:22px;padding:16px 20px}
 .node.root .node-text{font-size:18px;font-weight:700}
@@ -190,7 +190,7 @@ h3{font-size:14px;margin:20px 0 10px;color:var(--muted)}
 .outline-actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
 
 /* sheets */
-#sheet-backdrop{position:fixed;inset:0;background:rgba(35,42,54,.32);z-index:20}
+#sheet-backdrop{position:fixed;inset:0;background:rgba(51,38,29,.34);z-index:20}
 .sheet{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));
   max-height:calc(100dvh - 40px);overflow:auto;background:var(--surface);box-shadow:var(--raised);
   border-radius:28px;padding:24px 26px}
@@ -281,11 +281,11 @@ input[type="range"]{width:100%;accent-color:var(--accent);height:36px}
 
 /* v0.2.0 — icon-first chrome, stronger branch lines */
 #edges path{fill:none;stroke-linecap:round}
-#edges path.edge{stroke:var(--branch,#5b6779);stroke-width:3.2;opacity:1}
+#edges path.edge{stroke:var(--branch,#6f5d4f);stroke-width:3.2;opacity:1}
 #edges path.edge-halo{stroke:var(--ground);stroke-width:6.4;opacity:.92}
-html[data-theme="dark"] #edges path.edge{filter:brightness(1.5) saturate(1.08)}
+html[data-theme="dark"] #edges path.edge{filter:brightness(1.45) saturate(1.05)}
 .node{border-left-width:6px}
-html[data-theme="dark"] .node{border-left-color:color-mix(in srgb,var(--branch,#8a97a8) 55%,#ffffff)}
+html[data-theme="dark"] .node{border-left-color:color-mix(in srgb,var(--branch,#b8a48e) 55%,#ffffff)}
 
 /* save state: dot while saving, check when saved */
 #save-state{display:grid;place-items:center;width:30px;height:30px;flex:none;color:var(--ok)}
@@ -381,3 +381,16 @@ html[data-theme="dark"] .node{border-left-color:color-mix(in srgb,var(--branch,#
   #rail-pill{transition:none}
   #save-state .save-dot{animation:none}
 }
+
+/* v0.3.0 — tap-to-add handles: orange soft circles, position says child/sibling */
+.add-handle{position:absolute;z-index:7;display:grid;place-items:center;border-radius:50%;
+  background:transparent;color:#fff;-webkit-tap-highlight-color:transparent}
+.add-handle::before{content:"";position:absolute;left:50%;top:50%;width:74%;height:74%;
+  transform:translate(-50%,-50%);border-radius:50%;background:var(--accent);
+  box-shadow:4px 4px 9px rgba(166,139,112,.45),-3px -3px 7px rgba(255,255,255,.9)}
+html[data-theme="dark"] .add-handle::before{box-shadow:4px 4px 9px rgba(8,4,2,.6),-3px -3px 7px rgba(255,190,140,.16)}
+.add-handle svg{position:relative;width:42%;height:42%;stroke-width:2.6}
+.add-handle:active::before{transform:translate(-50%,-50%) scale(.92)}
+.add-handle.pop{animation:handle-pop .18s ease-out}
+@keyframes handle-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.add-handle.pop{animation:none}}

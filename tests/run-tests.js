@@ -169,7 +169,7 @@ check("fit keeps whole map inside narrow viewports", () => {
   assert(wide.maxX * fit.k + fit.x <= 360 - 15);
 });
 
-check("version is 0.2.2", () => assert.strictEqual(M.VERSION, "0.2.2"));
+check("version is 0.3.0", () => assert.strictEqual(M.VERSION, "0.3.0"));
 check("branch lines are strong in export", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);
   const svg = M.buildExportSVG(map, true, false);
@@ -178,13 +178,67 @@ check("branch lines are strong in export", () => {
   assert.ok(!svg.includes('opacity="0.75"'), "no faint edges");
   assert.strictEqual(M.EDGE_WIDTH, 3.2);
 });
-check("legacy branch colours migrate to darker palette", () => {
+check("legacy branch colours migrate to white/orange palette", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);
   const root = map.nodes[map.rootId];
   const branch = map.nodes[root.children[0]];
   branch.color = "#3d8b8b"; // v0.1 stored colour
   assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[0]);
   assert.strictEqual(M.branchColor(map, branch, true), M.BRANCH_COLORS_DARK[0]);
+  branch.color = "#4663a8"; // v0.2 stored colour
+  assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[1]);
+  branch.color = "#96485c";
+  assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[5]);
+  // every legacy colour maps somewhere in the new palette
+  Object.values(M.LEGACY_BRANCH_COLORS).forEach(i => assert(M.BRANCH_COLORS[i] && M.BRANCH_COLORS_DARK[i]));
+});
+check("palette contrast on porcelain / warm dark grounds", () => {
+  const lum = hex => {
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  assert(cr("#33261d", "#f6f1ea") >= 4.5, "ink");
+  assert(cr("#6f5d4f", "#f6f1ea") >= 4.5, "muted");
+  assert(cr("#a63d00", "#f6f1ea") >= 4.5, "accent ink");
+  assert(cr("#e85d0c", "#f6f1ea") >= 3, "accent graphic");
+  M.BRANCH_COLORS.forEach(c => assert(cr(c, "#f6f1ea") >= 3.5, "branch line " + c));
+  assert(cr("#f7eadc", "#211812") >= 4.5, "dark ink");
+  assert(cr("#cbb49c", "#211812") >= 4.5, "dark muted");
+  M.BRANCH_COLORS_DARK.forEach(c => assert(cr(c, "#211812") >= 4.5, "dark branch " + c));
+  const svg = M.buildExportSVG(M.makeMap("x", M.TEMPLATES[2]), true, false);
+  assert(svg.includes("#f6f1ea") && svg.includes("#fffaf3"), "export uses porcelain palette");
+});
+check("tap-to-add logic: child right, sibling below, branch from root", () => {
+  const map = M.makeMap("x", M.TEMPLATES[2]);
+  const root = map.nodes[map.rootId];
+  const work = root.children.map(id => map.nodes[id]).find(n => n.text === "作業");
+  const child = M.addNodeToMap(map, "child", work.id);
+  assert.strictEqual(child.parentId, work.id);
+  assert.strictEqual(work.children[work.children.length - 1], child.id);
+  const sib = M.addNodeToMap(map, "sibling", work.id);
+  assert.strictEqual(sib.parentId, root.id);
+  assert.strictEqual(root.children[root.children.indexOf(work.id) + 1], sib.id);
+  assert(sib.color, "new branch gets a palette colour");
+  const branch = M.addNodeToMap(map, "branch", child.id);
+  assert.strictEqual(branch.parentId, root.id);
+  assert.strictEqual(root.children[root.children.length - 1], branch.id);
+  // collapsed parent opens so the new node is visible
+  work.collapsed = true;
+  M.addNodeToMap(map, "child", work.id);
+  assert.strictEqual(work.collapsed, false);
+});
+check("add handle positions and double-tap detection", () => {
+  const p = { x: 100, y: 50, w: 160, h: 48, cx: 180, cy: 74 };
+  const spots = M.addHandlePositions(p, false);
+  assert(spots.child.x > p.x + p.w && spots.child.y === p.cy, "child handle right");
+  assert(spots.sibling.y > p.y + p.h && spots.sibling.x === p.cx, "sibling handle below");
+  assert.strictEqual(M.addHandlePositions(p, true).sibling, null, "root has no sibling handle");
+  assert(M.isDoubleTap({ x: 10, y: 10, time: 1000 }, { x: 20, y: 14, time: 1300 }));
+  assert(!M.isDoubleTap({ x: 10, y: 10, time: 1000 }, { x: 20, y: 14, time: 1600 }), "too slow");
+  assert(!M.isDoubleTap({ x: 10, y: 10, time: 1000 }, { x: 200, y: 14, time: 1200 }), "too far");
+  assert(!M.isDoubleTap(null, { x: 0, y: 0, time: 0 }));
 });
 
 console.log(`\n${passed} tests passed`);

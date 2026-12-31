@@ -1,9 +1,14 @@
 "use strict";
-/* Soft Mind v0.2.2 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.2.2";
-const BRANCH_COLORS = ["#2f7a7a", "#4663a8", "#527f45", "#96683c", "#735a8c", "#96485c"];
-const BRANCH_COLORS_DARK = ["#5fb3b3", "#87a3dd", "#8fbf7f", "#c99a68", "#ab92c4", "#c47f92"];
-const LEGACY_BRANCH_COLORS = { "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5 };
+/* Soft Mind v0.3.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.3.0";
+/* v0.3.0 palette: warm porcelain white + orange. Branch colours are warm-led
+   (terracotta / amber / olive / plum) with two muted cool anchors (teal, slate)
+   only where distinction needs them. See docs/DESIGN.md. */
+const BRANCH_COLORS = ["#b6542f", "#9c6a14", "#687a35", "#2f766e", "#4d6885", "#7c4a63"];
+const BRANCH_COLORS_DARK = ["#e08a5f", "#d9a84e", "#a9bc72", "#63b3a6", "#8fb0cc", "#c48aa6"];
+const LEGACY_BRANCH_COLORS = {
+  "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5,
+  "#2f7a7a": 0, "#4663a8": 1, "#527f45": 2, "#96683c": 3, "#735a8c": 4, "#96485c": 5 };
 const EDGE_WIDTH = 3.2, EDGE_HALO_WIDTH = 6.4;
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
@@ -75,6 +80,31 @@ function branchColorIndex(map, node) {
 }
 function branchColor(map, node, dark) {
   return (dark ? BRANCH_COLORS_DARK : BRANCH_COLORS)[branchColorIndex(map, node)];
+}
+/* Pure node-addition used by the tap handles, action bar, keyboard and
+   blank double-tap. kind: "child" | "sibling" | "branch" (root child). */
+function addNodeToMap(map, kind, selectedId) {
+  const sel = map.nodes[selectedId] || map.nodes[map.rootId];
+  const parent = kind === "branch" ? map.nodes[map.rootId]
+    : kind === "child" ? sel : (map.nodes[sel.parentId] || sel);
+  const node = makeNode("新しい項目", parent.id);
+  if (parent.id === map.rootId) node.color = BRANCH_COLORS[parent.children.length % BRANCH_COLORS.length];
+  map.nodes[node.id] = node;
+  if (kind === "sibling" && sel.parentId) parent.children.splice(parent.children.indexOf(sel.id) + 1, 0, node.id);
+  else parent.children.push(node.id);
+  parent.collapsed = false;
+  return node;
+}
+/* Centres of the tap-to-add handles for a laid-out node: child to the right
+   (where children grow), sibling below (where siblings stack). Root: child only. */
+function addHandlePositions(p, isRoot) {
+  return {
+    child: { x: p.x + p.w + 37, y: p.cy },
+    sibling: isRoot ? null : { x: p.cx, y: p.y + p.h + 30 }
+  };
+}
+function isDoubleTap(prev, cur) {
+  return !!prev && cur.time - prev.time < 380 && Math.hypot(cur.x - prev.x, cur.y - prev.y) < 48;
 }
 function taskProgress(map, node) {
   const kids = descendants(map, node.id).map(id => map.nodes[id]).filter(n => n.task && n.task.enabled);
@@ -395,7 +425,7 @@ function buildExportSVG(map, detail, dark) {
   const pad = 40, W = bounds.maxX - bounds.minX + pad * 2, H = bounds.maxY - bounds.minY + pad * 2;
   const ox = -bounds.minX + pad, oy = -bounds.minY + pad;
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const bg = dark ? "#222831" : "#edf0f4", surface = dark ? "#272f3a" : "#f2f4f8", ink = dark ? "#e8ecf2" : "#2b3440";
+  const bg = dark ? "#211812" : "#f6f1ea", surface = dark ? "#2c2018" : "#fffaf3", ink = dark ? "#f7eadc" : "#33261d";
   let edges = "", boxes = "";
   walk(map, node => {
     const p = pos[node.id]; if (!p) return;
@@ -411,13 +441,14 @@ function buildExportSVG(map, detail, dark) {
     boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="18" fill="${surface}"/>` +
       `<rect x="${p.x + ox}" y="${p.y + oy}" width="5" height="${p.h}" rx="2.5" fill="${branchColor(map, node, dark)}"/>` +
       `<text x="${p.x + ox + 16}" y="${p.y + oy + 30}" font-family="sans-serif" font-size="15" font-weight="600" fill="${ink}">${esc(node.text)}</text>` +
-      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#a7b2c2" : "#5b6779"}">${esc(sub)}</text>` : "") + `</g>`;
+      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#cbb49c" : "#6f5d4f"}">${esc(sub)}</text>` : "") + `</g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${bg}"/>${edges}${boxes}</svg>`;
 }
+const AVATAR_COLORS = ["#b6542f", "#9c6a14", "#687a35", "#2f766e", "#4d6885", "#7c4a63", "#a63d00"];
 function avatarColor(name) {
-  let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 360;
-  return `hsl(${h} 38% 46%)`;
+  let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 997;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -425,7 +456,8 @@ if (typeof module !== "undefined" && module.exports) {
     dueState, collectTasks, dashboardStats, branchStats, mapToMarkdown, aiMarkdown, parseMarkdown,
     mapToJSON, validateAndBuildMap, tasksToCSV, tasksToMarkdownTable, sortSiblings, findCleanup,
     removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr,
-    estimateNodeSize, badgeLabels, computeFit, BRANCH_COLORS, BRANCH_COLORS_DARK, EDGE_WIDTH };
+    estimateNodeSize, badgeLabels, computeFit, BRANCH_COLORS, BRANCH_COLORS_DARK, EDGE_WIDTH,
+    addNodeToMap, addHandlePositions, isDoubleTap, LEGACY_BRANCH_COLORS };
 }
 
 /* ================= UI ================= */
@@ -520,7 +552,7 @@ function applyTheme() {
   const dark = state.theme === "dark" || (state.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#btn-theme").innerHTML = icon(dark ? "sun" : "moon");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#222831" : "#edf0f4";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#211812" : "#f6f1ea";
 }
 
 /* ---------- rendering ---------- */
@@ -555,7 +587,7 @@ function renderHome() {
     const stats = dashboardStats([map]);
     const root = map.nodes[map.rootId];
     const bars = root.children.slice(0, 6).map(cid =>
-      `<i style="background:${branchColor(map, map.nodes[cid])}"></i>`).join("") || `<i style="background:#8a97a8"></i>`;
+      `<i style="background:${branchColor(map, map.nodes[cid])}"></i>`).join("") || `<i style="background:#b8a48e"></i>`;
     const count = Object.keys(map.nodes).length;
     const date = new Date(map.updatedAt).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" });
     return `<div class="map-card" role="button" tabindex="0" data-open="${map.id}" aria-label="${esc(map.title)}を開く">
@@ -590,6 +622,20 @@ function nodeBadges(map, node) {
 }
 
 let layoutCache = null;
+let handleShownFor = null; // animate handles only when the selection changes
+function addHandlesHtml(map, pos) {
+  const node = map.nodes[selectedId];
+  const p = node && pos[selectedId];
+  if (!node || !p || view !== "editor" || document.querySelector(".node-editor")) { handleShownFor = null; return ""; }
+  const animate = handleShownFor !== selectedId;
+  handleShownFor = selectedId;
+  const spots = addHandlePositions(p, selectedId === map.rootId);
+  const hit = Math.min(64, Math.max(46, 46 / cam.k));
+  const btn = (kind, spot, label) => spot ? `<button class="add-handle${animate ? " pop" : ""}" data-add="${kind}"
+    aria-label="${label}" title="${label}"
+    style="left:${spot.x - hit / 2}px;top:${spot.y - hit / 2}px;width:${hit}px;height:${hit}px;--hit:${hit}px">${icon("plus")}</button>` : "";
+  return btn("child", spots.child, "子ノードを追加") + btn("sibling", spots.sibling, "兄弟ノードを追加");
+}
 function renderEditor() {
   const map = currentMap(); if (!map) return;
   const detail = map.mode === "detail";
@@ -623,7 +669,7 @@ function renderEditor() {
   edgesEl.setAttribute("height", Math.max(1, bounds.maxY - bounds.minY + 80)); edgesEl.style.height = Math.max(1, bounds.maxY - bounds.minY + 80) + "px";
   edgesEl.style.transform = `translate(0px,${bounds.minY - 40}px)`;
   edgesEl.setAttribute("viewBox", `0 ${bounds.minY - 40} ${Math.max(1, bounds.maxX + 80)} ${Math.max(1, bounds.maxY - bounds.minY + 80)}`);
-  nodesEl.innerHTML = html;
+  nodesEl.innerHTML = html + addHandlesHtml(map, pos);
   $("#node-actions").hidden = !selectedId || view !== "editor";
   updateUndoButtons();
 }
@@ -749,17 +795,35 @@ function closeSheets() { $("#sheet-backdrop").hidden = true; $$(".sheet").forEac
 
 /* ---------- node operations ---------- */
 function addNode(kind) {
-  const map = currentMap(); const sel = map.nodes[selectedId] || map.nodes[map.rootId];
+  const map = currentMap();
   snapshot();
-  const parent = kind === "child" ? sel : (map.nodes[sel.parentId] || sel);
-  const node = makeNode("新しい項目", parent.id);
-  if (parent.id === map.rootId) node.color = BRANCH_COLORS[parent.children.length % BRANCH_COLORS.length];
-  map.nodes[node.id] = node;
-  if (kind === "sibling" && sel.parentId) parent.children.splice(parent.children.indexOf(sel.id) + 1, 0, node.id);
-  else parent.children.push(node.id);
-  parent.collapsed = false;
+  const node = addNodeToMap(map, kind, selectedId);
   selectedId = node.id;
-  renderAll(); markDirty(); startEdit(node.id, true);
+  renderAll(); markDirty();
+  ensureNodeVisible(node.id);
+  startEdit(node.id, true);
+}
+/* Shift the camera the minimum amount so a freshly added node (and its
+   editor) is inside the visible canvas, clear of the floating bars. */
+function ensureNodeVisible(id) {
+  const wrap = $("#canvas-wrap"); const p = layoutCache && layoutCache.pos[id];
+  if (!p || !wrap.clientWidth) return;
+  const margin = 18, topBand = 72;
+  let bottomBand = 24;
+  const actions = $("#node-actions");
+  if (actions && !actions.hidden) bottomBand = Math.max(bottomBand, wrap.clientHeight - (actions.offsetTop || wrap.clientHeight) + 12);
+  const rail = $("#rail");
+  if (rail && getComputedStyle(rail).position === "fixed") {
+    const r = rail.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    if (r.top < wr.bottom) bottomBand = Math.max(bottomBand, wr.bottom - r.top + 12);
+  }
+  const right = (p.x + p.w + 56) * cam.k + cam.x;
+  const top = p.y * cam.k + cam.y, bottom = (p.y + p.h) * cam.k + cam.y;
+  if (right > wrap.clientWidth - margin) cam.x -= right - (wrap.clientWidth - margin);
+  if (p.x * cam.k + cam.x < margin) cam.x += margin - (p.x * cam.k + cam.x);
+  if (bottom > wrap.clientHeight - bottomBand) cam.y -= bottom - (wrap.clientHeight - bottomBand);
+  if (p.y * cam.k + cam.y < topBand) cam.y += topBand - (p.y * cam.k + cam.y);
+  renderEditor();
 }
 function deleteNode(id) {
   const map = currentMap(); const node = map.nodes[id];
@@ -777,6 +841,7 @@ function startEdit(id, selectAll) {
   const map = currentMap(); const node = map.nodes[id]; const p = layoutCache.pos[id];
   if (!node || !p) return;
   document.querySelectorAll(".node-editor").forEach(e => e.remove());
+  document.querySelectorAll(".add-handle").forEach(e => e.remove()); handleShownFor = null;
   const ta = document.createElement("textarea");
   ta.className = "node-editor"; ta.value = node.text; ta.rows = 2;
   ta.style.left = p.x + "px"; ta.style.top = p.y + "px"; ta.style.width = Math.max(p.w, 180) + "px";
@@ -963,8 +1028,9 @@ function bindEvents() {
   const wrap = $("#canvas-wrap");
   const pointers = new Map();
   let panStart = null, pinchStart = null, dragNode = null, lastTap = { id: null, time: 0 };
+  let blankTap = null, lastBlankTap = null; // blank single tap deselects, double tap adds a branch
   wrap.addEventListener("pointerdown", e => {
-    if (e.target.closest("#canvas-tools") || e.target.closest("#node-actions") || e.target.closest(".node-editor")) return;
+    if (e.target.closest("#canvas-tools") || e.target.closest("#node-actions") || e.target.closest(".node-editor") || e.target.closest(".add-handle")) return;
     wrap.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const nodeEl = e.target.closest("[data-node]");
@@ -972,7 +1038,7 @@ function bindEvents() {
       const [a, b] = Array.from(pointers.values());
       pinchStart = { dist: Math.hypot(a.x - b.x, a.y - b.y), k: cam.k,
         mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, camX: cam.x, camY: cam.y };
-      dragNode = null; panStart = null; return;
+      dragNode = null; panStart = null; blankTap = null; lastBlankTap = null; return;
     }
     if (nodeEl && !e.target.closest("[data-fold]")) {
       const id = nodeEl.dataset.node;
@@ -981,8 +1047,9 @@ function bindEvents() {
       lastTap = { id, time: now };
       selectNode(id);
       dragNode = { id, startX: e.clientX, startY: e.clientY, moved: false, el: nodeEl };
-    } else {
+    } else if (!e.target.closest("[data-fold]")) {
       panStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y };
+      blankTap = { x: e.clientX, y: e.clientY, time: Date.now(), moved: false };
     }
   });
   wrap.addEventListener("pointermove", e => {
@@ -1013,6 +1080,7 @@ function bindEvents() {
       return;
     }
     if (panStart) {
+      if (blankTap && Math.hypot(e.clientX - blankTap.x, e.clientY - blankTap.y) > 10) blankTap.moved = true;
       cam.x = panStart.camX + (e.clientX - panStart.x);
       cam.y = panStart.camY + (e.clientY - panStart.y);
       renderEditor();
@@ -1021,6 +1089,15 @@ function bindEvents() {
   const endPointer = e => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
+    if (blankTap && e.type === "pointerup") {
+      const tap = { x: e.clientX, y: e.clientY, time: Date.now() };
+      if (!blankTap.moved && tap.time - blankTap.time < 450 && pointers.size === 0) {
+        if (isDoubleTap(lastBlankTap, tap)) { lastBlankTap = null; blankTap = null; dragNode = null; panStart = null; addNode("branch"); return; }
+        lastBlankTap = tap;
+        if (selectedId) { selectedId = null; renderEditor(); }
+      } else lastBlankTap = null;
+      blankTap = null;
+    }
     if (dragNode && dragNode.moved) {
       const map = currentMap();
       const node = map.nodes[dragNode.id], target = map.nodes[dragNode.targetId];
@@ -1048,6 +1125,8 @@ function bindEvents() {
     cam.k = k2; renderEditor();
   }, { passive: false });
   wrap.addEventListener("click", e => {
+    const handle = e.target.closest("[data-add]");
+    if (handle) { addNode(handle.dataset.add); return; }
     const fold = e.target.closest("[data-fold]");
     if (fold) {
       const map = currentMap(); const node = map.nodes[fold.dataset.fold];
@@ -1081,6 +1160,7 @@ function bindEvents() {
   document.addEventListener("keydown", e => {
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); markDirty(); toast("保存しました。"); return; }
