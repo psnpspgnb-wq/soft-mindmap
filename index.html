@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=0.1.1">
+<link rel="stylesheet" href="styles.css?v=0.2.0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -40,6 +40,26 @@
     <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 11h16M8 4v4M16 4v4"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></symbol>
+    <symbol id="i-simple" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M7.2 11 15.8 7M7.2 13l8.6 4"/></symbol>
+    <symbol id="i-detail" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4"/><rect x="13" y="3.5" width="8" height="5" rx="2.5"/><rect x="13" y="15.5" width="8" height="5" rx="2.5"/><path d="M7.2 11l5.8-4.5M7.2 13l5.8 4.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 10v4M12 17.2h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9Z"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4"/><path d="M5 19h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6M6 12h9.8"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5M7 13l5 5 5-5"/></symbol>
+    <symbol id="i-clean" viewBox="0 0 24 24"><path d="m14 4 6 6-8.5 8.5a2.1 2.1 0 0 1-3-3Z"/><path d="M5 21h14"/></symbol>
   </defs>
 </svg>
 
@@ -51,34 +71,34 @@
     </button>
     <div id="map-title-wrap">
       <input id="map-title" aria-label="マップ名" autocomplete="off">
-      <span id="save-state" role="status">保存済み</span>
+      <span id="save-state" role="status" aria-label="保存済み" title="保存済み"><svg aria-hidden="true"><use href="#i-check"/></svg></span>
     </div>
     <div class="mode-toggle" role="group" aria-label="表示モード">
-      <button id="mode-simple" aria-pressed="true">シンプル</button>
-      <button id="mode-detail" aria-pressed="false">詳細</button>
+      <button id="mode-simple" aria-pressed="true" aria-label="シンプルモード" title="シンプル"><svg aria-hidden="true"><use href="#i-simple"/></svg></button>
+      <button id="mode-detail" aria-pressed="false" aria-label="詳細モード" title="詳細"><svg aria-hidden="true"><use href="#i-detail"/></svg></button>
     </div>
-    <button id="btn-search" class="icon-btn" aria-label="ノード検索"><svg><use href="#i-search"/></svg></button>
-    <button id="btn-theme" class="icon-btn" aria-label="テーマ切替"><svg><use href="#i-moon"/></svg></button>
+    <button id="btn-search" class="icon-btn" aria-label="ノード検索" title="検索"><svg><use href="#i-search"/></svg></button>
+    <button id="btn-theme" class="icon-btn" aria-label="テーマ切替" title="明暗"><svg><use href="#i-moon"/></svg></button>
   </header>
 
-  <nav id="rail" aria-label="画面切替">
-    <button data-view="home"><svg><use href="#i-list"/></svg><span>一覧</span></button>
-    <button data-view="editor" class="active"><svg><use href="#i-map"/></svg><span>マップ</span></button>
-    <button data-view="dashboard"><svg><use href="#i-dash"/></svg><span>進捗</span></button>
-    <button data-view="tasks"><svg><use href="#i-task"/></svg><span>タスク</span></button>
-    <button data-view="outline"><svg><use href="#i-outline"/></svg><span>箇条書き</span></button>
+  <nav id="rail" aria-label="画面切替" style="--rail-i:1">
+    <span id="rail-pill" aria-hidden="true"></span>
+    <button data-view="home" aria-label="一覧" title="一覧"><svg aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button data-view="editor" class="active" aria-label="マップ" title="マップ"><svg aria-hidden="true"><use href="#i-map"/></svg></button>
+    <button data-view="dashboard" aria-label="進捗" title="進捗"><svg aria-hidden="true"><use href="#i-dash"/></svg></button>
+    <button data-view="tasks" aria-label="タスク" title="タスク"><svg aria-hidden="true"><use href="#i-task"/></svg></button>
+    <button data-view="outline" aria-label="箇条書き" title="箇条書き"><svg aria-hidden="true"><use href="#i-outline"/></svg></button>
   </nav>
 
   <main id="main">
     <!-- 一覧 -->
     <section id="view-home" class="view">
       <div class="home-head">
-        <h1>マップ</h1>
-        <label class="search-box"><svg><use href="#i-search"/></svg><input id="home-search" type="search" placeholder="名前で探す" aria-label="マップを検索"></label>
-        <button id="btn-new" class="primary-btn"><svg><use href="#i-plus"/></svg>新しいマップ</button>
+        <label class="search-box"><svg><use href="#i-search"/></svg><input id="home-search" type="search" aria-label="マップを検索"></label>
+        <button id="btn-new" class="primary-btn icon-only" aria-label="新しいマップ" title="新しいマップ"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
       </div>
       <div id="map-grid"></div>
-      <p id="home-empty" class="empty-note" hidden>まだマップがありません。「新しいマップ」から、会議やプロジェクトの型を選んで始められます。</p>
+      <p id="home-empty" class="empty-note" hidden aria-label="マップがありません"><svg aria-hidden="true"><use href="#i-map"/></svg></p>
     </section>
 
     <!-- エディタ -->
@@ -89,39 +109,37 @@
           <div id="nodes"></div>
         </div>
         <div id="canvas-tools">
-          <button id="btn-undo" class="icon-btn" aria-label="元に戻す"><svg><use href="#i-undo"/></svg></button>
-          <button id="btn-redo" class="icon-btn" aria-label="やり直す"><svg><use href="#i-redo"/></svg></button>
-          <button id="btn-fit" class="icon-btn" aria-label="全体表示"><svg><use href="#i-fit"/></svg></button>
-          <button id="btn-organize" class="icon-btn" aria-label="自動整理"><svg><use href="#i-tidy"/></svg></button>
-          <button id="btn-export" class="icon-btn" aria-label="出力・AIへ渡す"><svg><use href="#i-share"/></svg></button>
+          <button id="btn-undo" class="icon-btn" aria-label="元に戻す" title="元に戻す"><svg><use href="#i-undo"/></svg></button>
+          <button id="btn-redo" class="icon-btn" aria-label="やり直す" title="やり直す"><svg><use href="#i-redo"/></svg></button>
+          <button id="btn-fit" class="icon-btn" aria-label="全体表示" title="全体表示"><svg><use href="#i-fit"/></svg></button>
+          <button id="btn-organize" class="icon-btn" aria-label="自動整理" title="自動整理"><svg><use href="#i-tidy"/></svg></button>
+          <button id="btn-export" class="icon-btn" aria-label="出力・AIへ渡す" title="出力"><svg><use href="#i-share"/></svg></button>
         </div>
         <div id="zoom-label" aria-hidden="true">100%</div>
         <div id="node-actions" hidden>
-          <button data-act="child"><svg><use href="#i-child"/></svg>子を追加</button>
-          <button data-act="sibling"><svg><use href="#i-sibling"/></svg>兄弟を追加</button>
-          <button data-act="edit"><svg><use href="#i-pen"/></svg>編集</button>
-          <button data-act="task"><svg><use href="#i-task"/></svg>タスク</button>
-          <button data-act="fold"><svg><use href="#i-fold"/></svg>折りたたむ</button>
-          <button data-act="delete" class="danger"><svg><use href="#i-trash"/></svg>削除</button>
+          <button data-act="child" aria-label="子を追加" title="子を追加"><svg aria-hidden="true"><use href="#i-child"/></svg></button>
+          <button data-act="sibling" aria-label="兄弟を追加" title="兄弟を追加"><svg aria-hidden="true"><use href="#i-sibling"/></svg></button>
+          <button data-act="edit" aria-label="編集" title="編集"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
+          <button data-act="task" aria-label="タスク" title="タスク"><svg aria-hidden="true"><use href="#i-task"/></svg></button>
+          <button data-act="fold" aria-label="折りたたむ" title="折りたたむ"><svg aria-hidden="true"><use href="#i-fold"/></svg></button>
+          <button data-act="delete" class="danger" aria-label="削除" title="削除"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
         </div>
-        <p id="canvas-hint">ドラッグで移動、ピンチ／ホイールで拡大。ノードはダブルタップで編集、長押しドラッグで付け替え。</p>
       </div>
     </section>
 
     <!-- ダッシュボード -->
     <section id="view-dashboard" class="view">
-      <div class="page-head"><h1>進捗</h1><p id="dash-scope"></p></div>
+      <p id="dash-scope" class="dash-scope"></p>
       <div id="dash-body"></div>
     </section>
 
     <!-- タスク一覧 -->
     <section id="view-tasks" class="view">
       <div class="page-head">
-        <h1>タスク</h1>
-        <div class="seg" role="group" aria-label="タスクの並び">
-          <button data-task-sort="due" class="active">期日順</button>
-          <button data-task-sort="assignee">担当別</button>
-          <button data-task-sort="status">状態別</button>
+        <div class="seg icon-seg" role="group" aria-label="タスクの並び">
+          <button data-task-sort="due" class="active" aria-label="期日順" title="期日順"><svg aria-hidden="true"><use href="#i-cal"/></svg></button>
+          <button data-task-sort="assignee" aria-label="担当別" title="担当別"><svg aria-hidden="true"><use href="#i-user"/></svg></button>
+          <button data-task-sort="status" aria-label="状態別" title="状態別"><svg aria-hidden="true"><use href="#i-half"/></svg></button>
         </div>
       </div>
       <div id="task-list"></div>
@@ -129,55 +147,57 @@
 
     <!-- アウトライン -->
     <section id="view-outline" class="view">
-      <div class="page-head"><h1>箇条書き</h1><p>Markdownの見出しとリストで書けます。貼り付けて「マップに反映」。</p></div>
+      
       <div class="outline-card">
         <textarea id="outline-text" aria-label="Markdownアウトライン" spellcheck="false"></textarea>
         <div class="outline-actions">
-          <button id="btn-outline-apply" class="primary-btn">マップに反映</button>
-          <button id="btn-outline-copy" class="ghost-btn"><svg><use href="#i-copy"/></svg>コピー</button>
+          <button id="btn-outline-apply" class="primary-btn icon-only" aria-label="マップに反映" title="マップに反映"><svg aria-hidden="true"><use href="#i-map"/></svg></button>
+          <button id="btn-outline-copy" class="ghost-btn icon-only" aria-label="コピー" title="コピー"><svg aria-hidden="true"><use href="#i-copy"/></svg></button>
         </div>
       </div>
     </section>
   </main>
 
-  <footer id="version-bar">Soft Mind <span id="version">v0.1.1</span><span class="version-note">・データはこの端末の中だけに保存されます</span></footer>
+  <footer id="version-bar"><span id="version">v0.2.0</span></footer>
 </div>
 
 <!-- シート類 -->
 <div id="sheet-backdrop" hidden></div>
 
 <div id="sheet-template" class="sheet" role="dialog" aria-modal="true" aria-label="新しいマップ" hidden>
-  <div class="sheet-head"><h2>新しいマップ</h2><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
+  <div class="sheet-head sheet-head-icon"><span class="sheet-ic" aria-hidden="true"><svg><use href="#i-plus"/></svg></span><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
   <div id="template-list"></div>
 </div>
 
 <aside id="panel-task" class="sheet side" role="dialog" aria-label="タスクの詳細" hidden>
   <div class="sheet-head"><h2 id="task-panel-title">タスク</h2><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
-  <label class="switch-row"><span>このノードをタスクにする</span><button id="task-enabled" class="switch" role="switch" aria-checked="false"><span class="thumb"></span></button></label>
+  <label class="switch-row"><span class="field-ic" aria-hidden="true"><svg><use href="#i-task"/></svg></span><button id="task-enabled" class="switch" role="switch" aria-checked="false"><span class="thumb"></span></button></label>
   <div id="task-fields">
-    <label class="field"><span>状態</span>
-      <div class="seg wrap" id="task-status">
-        <button data-v="todo">未着手</button><button data-v="doing">進行中</button><button data-v="done">完了</button><button data-v="hold">保留</button>
+    <div class="field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-half"/></svg></span>
+      <div class="seg icon-seg grow" id="task-status" role="group" aria-label="状態">
+        <button data-v="todo" aria-label="未着手" title="未着手"><svg aria-hidden="true"><use href="#i-circle"/></svg></button>
+        <button data-v="doing" aria-label="進行中" title="進行中"><svg aria-hidden="true"><use href="#i-half"/></svg></button>
+        <button data-v="done" aria-label="完了" title="完了"><svg aria-hidden="true"><use href="#i-check"/></svg></button>
+        <button data-v="hold" aria-label="保留" title="保留"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
       </div>
-    </label>
-    <label class="field"><span>担当者</span><input id="task-assignee" list="people-list" placeholder="名前を入力" autocomplete="off"><datalist id="people-list"></datalist></label>
-    <label class="field"><span>期日</span><input id="task-due" type="date"></label>
-    <label class="field"><span>優先度</span>
-      <div class="seg" id="task-priority"><button data-v="high">高</button><button data-v="mid">中</button><button data-v="low">低</button></div>
-    </label>
-    <label class="field"><span>進捗 <output id="task-progress-out">0%</output></span>
+    </div>
+    <label class="field icon-field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-user"/></svg></span><input id="task-assignee" list="people-list" aria-label="担当者" autocomplete="off"><datalist id="people-list"></datalist></label>
+    <label class="field icon-field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-cal"/></svg></span><input id="task-due" type="date" aria-label="期日"></label>
+    <div class="field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-flag"/></svg></span>
+      <div class="seg grow" id="task-priority" role="group" aria-label="優先度"><button data-v="high" title="優先度 高">高</button><button data-v="mid" title="優先度 中">中</button><button data-v="low" title="優先度 低">低</button></div>
+    </div>
+    <label class="field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-dash"/></svg></span><output id="task-progress-out">0%</output>
       <input id="task-progress" type="range" min="0" max="100" step="25" value="0">
     </label>
   </div>
-  <label class="field"><span>メモ</span><textarea id="node-note" rows="3" placeholder="補足や決まったこと"></textarea></label>
-  <label class="field"><span>リンク</span><input id="node-link" type="url" placeholder="https://…" autocomplete="off"></label>
-  <label class="field"><span>タグ（空白区切り）</span><input id="node-tags" placeholder="例: 承認待ち 外部" autocomplete="off"></label>
+  <label class="field icon-field top"><span class="field-ic" aria-hidden="true"><svg><use href="#i-note"/></svg></span><textarea id="node-note" rows="3" aria-label="メモ"></textarea></label>
+  <label class="field icon-field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-link"/></svg></span><input id="node-link" type="url" placeholder="https://…" aria-label="リンク" autocomplete="off"></label>
+  <label class="field icon-field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-tag"/></svg></span><input id="node-tags" aria-label="タグ（空白区切り）" autocomplete="off"></label>
 </aside>
 
 <div id="sheet-export" class="sheet" role="dialog" aria-modal="true" aria-label="出力" hidden>
-  <div class="sheet-head"><h2>出力・AIへ渡す</h2><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
-  <h3>AIに渡す</h3>
-  <label class="field"><span>AIへの指示</span>
+  <div class="sheet-head sheet-head-icon"><span class="sheet-ic" aria-hidden="true"><svg><use href="#i-share"/></svg></span><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
+  <label class="field icon-field"><span class="field-ic" aria-hidden="true"><svg><use href="#i-spark"/></svg></span>
     <select id="ai-template">
       <option value="analyze">内容を分析してほしい</option>
       <option value="gaps">抜け漏れとリスクを洗い出してほしい</option>
@@ -187,49 +207,48 @@
     </select>
   </label>
   <div class="btn-row">
-    <button id="btn-ai-md" class="primary-btn"><svg><use href="#i-copy"/></svg>AI用Markdownをコピー</button>
-    <button id="btn-ai-json" class="ghost-btn"><svg><use href="#i-copy"/></svg>AI用JSONをコピー</button>
+    <button id="btn-ai-md" class="primary-btn" aria-label="AI用Markdownをコピー" title="AI用Markdownをコピー"><svg aria-hidden="true"><use href="#i-spark"/></svg>Markdown</button>
+    <button id="btn-ai-json" class="ghost-btn" aria-label="AI用JSONをコピー" title="AI用JSONをコピー"><svg aria-hidden="true"><use href="#i-spark"/></svg>JSON</button>
   </div>
-  <h3>ファイル</h3>
+  <div class="sheet-divider" aria-hidden="true"><svg><use href="#i-download"/></svg></div>
   <div class="btn-grid">
     <button data-export="md" class="ghost-btn">Markdown</button>
-    <button data-export="json" class="ghost-btn">JSON（バックアップ）</button>
+    <button data-export="json" class="ghost-btn" title="JSON（バックアップ）">JSON</button>
     <button data-export="svg" class="ghost-btn">SVG</button>
     <button data-export="png" class="ghost-btn">PNG</button>
-    <button data-export="csv" class="ghost-btn">タスクCSV</button>
-    <button data-export="taskmd" class="ghost-btn">タスク表Markdown</button>
+    <button data-export="csv" class="ghost-btn" title="タスクCSV"><svg aria-hidden="true"><use href="#i-task"/></svg>CSV</button>
+    <button data-export="taskmd" class="ghost-btn" title="タスク表Markdown"><svg aria-hidden="true"><use href="#i-task"/></svg>Markdown</button>
   </div>
-  <h3>取り込む</h3>
-  <p class="sheet-note">JSON（このアプリの形式／AIが返したもの）を貼り付けるか、ファイルを選んでください。今のマップは置き換わります（元に戻すで復帰できます）。</p>
+  <div class="sheet-divider" aria-hidden="true"><svg><use href="#i-upload"/></svg></div>
   <textarea id="import-text" rows="4" placeholder="{ … }" aria-label="JSONを貼り付け"></textarea>
   <div class="btn-row">
-    <button id="btn-import-paste" class="ghost-btn">貼り付けを取り込む</button>
-    <label class="ghost-btn file-btn">ファイルを選ぶ<input id="import-file" type="file" accept=".json,application/json" hidden></label>
+    <button id="btn-import-paste" class="ghost-btn icon-only" aria-label="貼り付けを取り込む" title="貼り付けを取り込む"><svg aria-hidden="true"><use href="#i-upload"/></svg></button>
+    <label class="ghost-btn file-btn icon-only" aria-label="ファイルを選ぶ" title="ファイルを選ぶ"><svg aria-hidden="true"><use href="#i-folder"/></svg><input id="import-file" type="file" accept=".json,application/json" hidden></label>
   </div>
 </div>
 
-<div id="sheet-organize" class="sheet" role="dialog" aria-modal="true" aria-label="自動整理" hidden>
-  <div class="sheet-head"><h2>自動整理</h2><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
+<div id="sheet-organize" class="sheet" role="dialog" aria-modal="true" aria-label="自動整理" title="自動整理" hidden>
+  <div class="sheet-head sheet-head-icon"><span class="sheet-ic" aria-hidden="true"><svg><use href="#i-tidy"/></svg></span><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
   <div class="organize-list">
-    <button data-organize="fit">全体が見えるように整える</button>
-    <button data-organize="sort-due">兄弟ノードを期日順に並べる</button>
-    <button data-organize="sort-priority">兄弟ノードを優先度順に並べる</button>
-    <button data-organize="color">枝の色を配り直す</button>
-    <button data-organize="fold2">第2階層までで折りたたむ</button>
-    <button data-organize="expand">すべて展開する</button>
-    <button data-organize="cleanup">空・重複ノードを探す</button>
+    <button data-organize="fit"><svg aria-hidden="true"><use href="#i-fit"/></svg>全体</button>
+    <button data-organize="sort-due"><svg aria-hidden="true"><use href="#i-cal"/></svg>期日順</button>
+    <button data-organize="sort-priority"><svg aria-hidden="true"><use href="#i-flag"/></svg>優先度順</button>
+    <button data-organize="color"><svg aria-hidden="true"><use href="#i-palette"/></svg>配色</button>
+    <button data-organize="fold2"><svg aria-hidden="true"><use href="#i-fold"/></svg>折りたたむ</button>
+    <button data-organize="expand"><svg aria-hidden="true"><use href="#i-expand"/></svg>展開</button>
+    <button data-organize="cleanup"><svg aria-hidden="true"><use href="#i-clean"/></svg>空・重複</button>
   </div>
   <p id="organize-result" class="sheet-note" role="status"></p>
 </div>
 
 <div id="sheet-search" class="sheet" role="dialog" aria-modal="true" aria-label="ノード検索" hidden>
-  <div class="sheet-head"><h2>ノードを探す</h2><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
-  <label class="search-box"><svg><use href="#i-search"/></svg><input id="node-search" type="search" placeholder="言葉を入力" aria-label="ノードを検索"></label>
+  <div class="sheet-head sheet-head-icon"><span class="sheet-ic" aria-hidden="true"><svg><use href="#i-search"/></svg></span><button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
+  <label class="search-box"><svg><use href="#i-search"/></svg><input id="node-search" type="search" aria-label="ノードを検索"></label>
   <div id="search-results"></div>
 </div>
 
 <div id="toast" role="status" hidden></div>
 
-<script src="app.js?v=0.1.1"></script>
+<script src="app.js?v=0.2.0"></script>
 </body>
 </html>

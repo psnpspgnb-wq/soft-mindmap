@@ -169,6 +169,22 @@ check("fit keeps whole map inside narrow viewports", () => {
   assert(wide.maxX * fit.k + fit.x <= 360 - 15);
 });
 
-check("version is 0.1.1", () => assert.strictEqual(M.VERSION, "0.1.1"));
+check("version is 0.2.0", () => assert.strictEqual(M.VERSION, "0.2.0"));
+check("branch lines are strong in export", () => {
+  const map = M.makeMap("x", M.TEMPLATES[2]);
+  const svg = M.buildExportSVG(map, true, false);
+  assert.ok(svg.includes('stroke-width="3.2"'), "edge width");
+  assert.ok(svg.includes('opacity="1"'), "edge opacity");
+  assert.ok(!svg.includes('opacity="0.75"'), "no faint edges");
+  assert.strictEqual(M.EDGE_WIDTH, 3.2);
+});
+check("legacy branch colours migrate to darker palette", () => {
+  const map = M.makeMap("x", M.TEMPLATES[2]);
+  const root = map.nodes[map.rootId];
+  const branch = map.nodes[root.children[0]];
+  branch.color = "#3d8b8b"; // v0.1 stored colour
+  assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[0]);
+  assert.strictEqual(M.branchColor(map, branch, true), M.BRANCH_COLORS_DARK[0]);
+});
 
 console.log(`\n${passed} tests passed`);

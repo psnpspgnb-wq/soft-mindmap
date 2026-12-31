@@ -1,7 +1,10 @@
 "use strict";
-/* Soft Mind v0.1.1 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.1.1";
-const BRANCH_COLORS = ["#3d8b8b", "#5b74b8", "#6d9a5f", "#b07d4f", "#8a739e", "#a85d6e"];
+/* Soft Mind v0.2.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.2.0";
+const BRANCH_COLORS = ["#2f7a7a", "#4663a8", "#527f45", "#96683c", "#735a8c", "#96485c"];
+const BRANCH_COLORS_DARK = ["#5fb3b3", "#87a3dd", "#8fbf7f", "#c99a68", "#ab92c4", "#c47f92"];
+const LEGACY_BRANCH_COLORS = { "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5 };
+const EDGE_WIDTH = 3.2, EDGE_HALO_WIDTH = 6.4;
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
 const AI_TEMPLATES = {
@@ -57,14 +60,21 @@ function descendants(map, id) {
   (function rec(nid) { const n = map.nodes[nid]; if (!n) return; n.children.forEach(c => { out.push(c); rec(c); }); })(id);
   return out;
 }
-function branchColor(map, node) {
+function branchColorIndex(map, node) {
   let n = node;
   while (n && n.parentId && n.parentId !== map.rootId) n = map.nodes[n.parentId];
-  if (n && n.id !== map.rootId && n.color) return n.color;
-  if (node.color) return node.color;
+  const stored = (n && n.id !== map.rootId && n.color) || node.color;
+  if (stored) {
+    if (stored in LEGACY_BRANCH_COLORS) return LEGACY_BRANCH_COLORS[stored];
+    const i = BRANCH_COLORS.indexOf(stored);
+    if (i >= 0) return i;
+  }
   const root = map.nodes[map.rootId];
   const idx = root ? root.children.indexOf(n ? n.id : node.id) : 0;
-  return BRANCH_COLORS[Math.max(0, idx) % BRANCH_COLORS.length];
+  return Math.max(0, idx) % BRANCH_COLORS.length;
+}
+function branchColor(map, node, dark) {
+  return (dark ? BRANCH_COLORS_DARK : BRANCH_COLORS)[branchColorIndex(map, node)];
 }
 function taskProgress(map, node) {
   const kids = descendants(map, node.id).map(id => map.nodes[id]).filter(n => n.task && n.task.enabled);
@@ -300,11 +310,11 @@ function badgeLabels(map, node, detail) {
   if (node.task && node.task.enabled) {
     const t = node.task, ds = dueState(t);
     if (t.assignee) out.push({ text: t.assignee, extra: 20 }); // avatar
-    if (t.due) out.push({ text: t.due.slice(5).replace("-", "/") + (ds === "overdue" ? " 期限切れ" : ds === "soon" ? " 今週" : ""), extra: 16 }); // calendar icon
+    if (t.due) out.push({ text: t.due.slice(5).replace("-", "/"), extra: 16 }); // calendar icon; overdue/soon shown by colour
     out.push({ text: STATUS_LABEL[t.status] || t.status, extra: 0 });
-    if (t.priority === "high") out.push({ text: "優先度 高", extra: 0 });
+    if (t.priority === "high") out.push({ text: "", extra: 14 }); // flag icon only
   } else if (prog !== null && node.children.length) {
-    out.push({ text: "進捗 " + prog + "%", extra: 0 });
+    out.push({ text: prog + "%", extra: 0 });
   }
   (node.tags || []).forEach(tag => out.push({ text: tag, extra: 0 }));
   return out;
@@ -392,12 +402,14 @@ function buildExportSVG(map, detail, dark) {
     if (!node.collapsed) node.children.forEach(cid => {
       const c = pos[cid]; if (!c) return;
       const x1 = p.x + p.w + ox, y1 = p.cy + oy, x2 = c.x + ox, y2 = c.cy + oy, mx = (x1 + x2) / 2;
-      edges += `<path d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${branchColor(map, map.nodes[cid])}" stroke-width="2.4" opacity="0.75"/>`;
+      const d = `M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+      edges += `<path d="${d}" fill="none" stroke="${bg}" stroke-width="${EDGE_HALO_WIDTH}" stroke-linecap="round" opacity="0.9"/>` +
+        `<path d="${d}" fill="none" stroke="${branchColor(map, map.nodes[cid], dark)}" stroke-width="${EDGE_WIDTH}" stroke-linecap="round" opacity="1"/>`;
     });
     const sub = detail && node.task && node.task.enabled
       ? [node.task.assignee, node.task.due, STATUS_LABEL[node.task.status]].filter(Boolean).join(" ・ ") : "";
     boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="18" fill="${surface}"/>` +
-      `<rect x="${p.x + ox}" y="${p.y + oy}" width="5" height="${p.h}" rx="2.5" fill="${branchColor(map, node)}"/>` +
+      `<rect x="${p.x + ox}" y="${p.y + oy}" width="5" height="${p.h}" rx="2.5" fill="${branchColor(map, node, dark)}"/>` +
       `<text x="${p.x + ox + 16}" y="${p.y + oy + 30}" font-family="sans-serif" font-size="15" font-weight="600" fill="${ink}">${esc(node.text)}</text>` +
       (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#a7b2c2" : "#5b6779"}">${esc(sub)}</text>` : "") + `</g>`;
   });
@@ -413,7 +425,7 @@ if (typeof module !== "undefined" && module.exports) {
     dueState, collectTasks, dashboardStats, branchStats, mapToMarkdown, aiMarkdown, parseMarkdown,
     mapToJSON, validateAndBuildMap, tasksToCSV, tasksToMarkdownTable, sortSiblings, findCleanup,
     removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr,
-    estimateNodeSize, badgeLabels, computeFit };
+    estimateNodeSize, badgeLabels, computeFit, BRANCH_COLORS, BRANCH_COLORS_DARK, EDGE_WIDTH };
 }
 
 /* ================= UI ================= */
@@ -473,11 +485,16 @@ function toast(msg) {
 }
 function markDirty() {
   const map = currentMap(); if (map) map.updatedAt = new Date().toISOString();
-  $("#save-state").textContent = "保存中…";
+  const ss = $("#save-state");
+  ss.className = "saving"; ss.setAttribute("aria-label", "保存中"); ss.title = "保存中";
+  ss.innerHTML = '<span class="save-dot" aria-hidden="true"></span>';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const ok = await store.save(state);
-    $("#save-state").textContent = ok ? "保存済み" : "保存できませんでした";
+    ss.className = ok ? "saved" : "save-error";
+    ss.setAttribute("aria-label", ok ? "保存済み" : "保存できませんでした");
+    ss.title = ok ? "保存済み" : "保存できませんでした";
+    ss.innerHTML = icon(ok ? "check" : "alert");
     if (!ok) toast("保存できませんでした。JSONでバックアップしてください。");
   }, 350);
 }
@@ -519,7 +536,10 @@ function renderAll() {
 function setView(v) {
   view = v;
   $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
-  $$("#rail button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  const railBtns = $$("#rail button");
+  railBtns.forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  const ri = railBtns.findIndex(b => b.dataset.view === v);
+  if (ri >= 0) $("#rail").style.setProperty("--rail-i", ri);
   const map = currentMap();
   if (v === "outline" && map) $("#outline-text").value = mapToMarkdown(map);
   if (v === "editor") requestAnimationFrame(() => renderEditor());
@@ -541,7 +561,7 @@ function renderHome() {
     return `<div class="map-card" role="button" tabindex="0" data-open="${map.id}" aria-label="${esc(map.title)}を開く">
       <div class="branches">${bars}</div>
       <h2>${esc(map.title)}</h2>
-      <div class="meta">ノード ${count} ・ タスク ${stats.total} ・ ${date} 更新</div>
+      <div class="meta" aria-label="ノード ${count}、タスク ${stats.total}、${date} 更新"><span>${icon("map")}${count}</span><span>${icon("task")}${stats.total}</span><span>${icon("cal")}${date}</span></div>
       <div class="card-foot">
         <div class="progress-track"><i style="width:${stats.pct}%"></i></div>
         <span class="pct">${stats.total ? stats.pct + "%" : "—"}</span>
@@ -557,11 +577,11 @@ function nodeBadges(map, node) {
   if (node.task && node.task.enabled) {
     const t = node.task, ds = dueState(t);
     if (t.assignee) out.push(`<span class="badge"><span class="avatar" style="background:${avatarColor(t.assignee)}">${esc(t.assignee.slice(0, 1))}</span>${esc(t.assignee)}</span>`);
-    if (t.due) out.push(`<span class="badge ${ds}">${icon("cal")}${esc(t.due.slice(5).replace("-", "/"))}${ds === "overdue" ? " 期限切れ" : ds === "soon" ? " 今週" : ""}</span>`);
+    if (t.due) out.push(`<span class="badge ${ds}" title="${ds === "overdue" ? "期限切れ" : ds === "soon" ? "今週が期日" : "期日"}">${icon("cal")}${esc(t.due.slice(5).replace("-", "/"))}</span>`);
     out.push(`<span class="badge">${STATUS_LABEL[t.status]}</span>`);
-    if (t.priority === "high") out.push(`<span class="badge pri-high">優先度 高</span>`);
+    if (t.priority === "high") out.push(`<span class="badge pri-high" title="優先度 高" aria-label="優先度 高">${icon("flag")}</span>`);
   } else if (prog !== null && node.children.length) {
-    out.push(`<span class="badge">進捗 ${prog}%</span>`);
+    out.push(`<span class="badge" title="進捗">${prog}%</span>`);
   }
   (node.tags || []).forEach(tag => out.push(`<span class="badge">${esc(tag)}</span>`));
   let html = out.length ? `<div class="badges">${out.join("")}</div>` : "";
@@ -584,7 +604,9 @@ function renderEditor() {
     if (!node.collapsed) node.children.forEach(cid => {
       const c = pos[cid]; if (!c) return;
       const x1 = p.x + p.w, y1 = p.cy, x2 = c.x, y2 = c.cy, mx = (x1 + x2) / 2;
-      edges += `<path d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" stroke="${branchColor(map, map.nodes[cid])}"/>`;
+      const d = `M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+      const col = branchColor(map, map.nodes[cid]);
+      edges += `<path class="edge-halo" d="${d}"/><path class="edge" d="${d}" style="--branch:${col}"/>`;
     });
     const hiddenKids = node.collapsed ? descendants(map, node.id).length : 0;
     const cls = ["node", node.id === map.rootId ? "root" : "", node.id === selectedId ? "selected" : "",
@@ -651,43 +673,43 @@ function renderDashboard() {
   const map = currentMap(); if (!map) return;
   const stats = dashboardStats([map]);
   const branches = branchStats(map);
-  $("#dash-scope").textContent = "「" + map.title + "」のタスク";
+  $("#dash-scope").textContent = map.title;
   const C = 2 * Math.PI * 72;
   const personRows = stats.byPerson.map(p => {
     const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
     return `<div class="bar-row"><div class="who"><span class="avatar" style="background:${avatarColor(p.name)}">${esc(p.name.slice(0, 1))}</span><span>${esc(p.name)}</span></div>
-      <div class="progress-track"><i style="width:${pct}%"></i></div><div class="num">${p.done}/${p.total}件</div></div>`;
-  }).join("") || `<p class="sheet-note">タスク化したノードがまだありません。詳細モードでノードを選び「タスク」から担当と期日を付けられます。</p>`;
+      <div class="progress-track"><i style="width:${pct}%"></i></div><div class="num">${p.done}/${p.total}</div></div>`;
+  }).join("") || `<p class="empty-ic" aria-label="タスクがありません">${icon("task")}</p>`;
   const statusRows = ["doing", "todo", "hold", "done"].map(s => {
     const n = stats.byStatus[s] || 0, pct = stats.total ? Math.round(n / stats.total * 100) : 0;
     return `<div class="bar-row"><div class="who"><span>${STATUS_LABEL[s]}</span></div>
-      <div class="progress-track"><i style="width:${pct}%"></i></div><div class="num">${n}件</div></div>`;
+      <div class="progress-track"><i style="width:${pct}%"></i></div><div class="num">${n}</div></div>`;
   }).join("");
   const branchRows = branches.map(b =>
     `<div class="bar-row"><div class="who"><span class="avatar" style="background:${b.color}"></span><span>${esc(b.text)}</span></div>
-     <div class="progress-track"><i style="width:${b.pct}%"></i></div><div class="num">${b.total ? b.done + "/" + b.total + "件" : "—"}</div></div>`).join("");
+     <div class="progress-track"><i style="width:${b.pct}%"></i></div><div class="num">${b.total ? b.done + "/" + b.total : "—"}</div></div>`).join("");
   const dueRows = stats.upcoming.map(t => {
     const ds = dueState(t.task);
     return `<button class="due-row" data-jump="${t.nodeId}"><time class="${ds}">${esc(t.task.due.slice(5).replace("-", "/"))}</time>
       <span class="t">${esc(t.text)}</span><span class="who">${esc(t.task.assignee || "")}</span></button>`;
-  }).join("") || `<p class="sheet-note">期日のある未完了タスクはありません。</p>`;
+  }).join("") || `<p class="empty-ic" aria-label="期日のあるタスクがありません">${icon("cal")}</p>`;
   $("#dash-body").innerHTML = `
     <div class="dash-top">
       <div class="dial" role="img" aria-label="完了率 ${stats.pct}%">
         <svg viewBox="0 0 168 168"><circle class="ring-bg" cx="84" cy="84" r="72"/>
         <circle class="ring-fg" cx="84" cy="84" r="72" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - stats.pct / 100)}"/></svg>
-        <div class="dial-center"><b>${stats.pct}%</b><span>${stats.done} / ${stats.total} 件完了</span></div>
+        <div class="dial-center"><b>${stats.pct}%</b><span>${stats.done} / ${stats.total}</span></div>
       </div>
       <div class="dash-alerts">
-        <button class="alert-row overdue" data-filter="overdue"><b>${stats.overdue.length}</b><span><span class="lbl">期限切れ</span><br><span class="sub">タップでマップ上を強調</span></span></button>
-        <button class="alert-row" data-filter="soon"><b>${stats.soon.length}</b><span><span class="lbl">今週が期日</span><br><span class="sub">7日以内に期限が来るもの</span></span></button>
-        <button class="alert-row" data-filter="all"><b>${stats.total}</b><span><span class="lbl">タスク総数</span><br><span class="sub">強調を解除して全体を見る</span></span></button>
+        <button class="alert-row overdue" data-filter="overdue" aria-label="期限切れ ${stats.overdue.length}件" title="期限切れ"><span class="alert-ic">${icon("alert")}</span><b>${stats.overdue.length}</b></button>
+        <button class="alert-row" data-filter="soon" aria-label="今週が期日 ${stats.soon.length}件" title="今週が期日"><span class="alert-ic">${icon("clock")}</span><b>${stats.soon.length}</b></button>
+        <button class="alert-row" data-filter="all" aria-label="タスク総数 ${stats.total}件" title="タスク総数"><span class="alert-ic">${icon("task")}</span><b>${stats.total}</b></button>
       </div>
     </div>
     <div class="dash-cols">
-      <div class="dash-panel"><h2>担当者別</h2>${personRows}</div>
-      <div class="dash-panel"><h2>状態別</h2>${statusRows}<h2 style="margin-top:22px">枝別</h2>${branchRows}</div>
-      <div class="dash-panel"><h2>直近の期日</h2>${dueRows}</div>
+      <div class="dash-panel"><h2 class="panel-ic" aria-label="担当者別" title="担当者別">${icon("user")}</h2>${personRows}</div>
+      <div class="dash-panel"><h2 class="panel-ic" aria-label="状態別" title="状態別">${icon("half")}</h2>${statusRows}<h2 class="panel-ic" style="margin-top:22px" aria-label="枝別" title="枝別">${icon("branch")}</h2>${branchRows}</div>
+      <div class="dash-panel"><h2 class="panel-ic" aria-label="直近の期日" title="直近の期日">${icon("cal")}</h2>${dueRows}</div>
     </div>`;
 }
 
@@ -711,11 +733,11 @@ function renderTasks() {
           <span class="title">${esc(t.text)}</span>
           <span class="sub"><span>${esc(t.path || map.title)}</span>
           ${t.task.assignee ? `<span>${esc(t.task.assignee)}</span>` : ""}
-          ${t.task.due ? `<span class="${ds}">${esc(t.task.due.replace(/-/g, "/"))}${ds === "overdue" ? " 期限切れ" : ""}</span>` : ""}
+          ${t.task.due ? `<span class="${ds}" title="${ds === "overdue" ? "期限切れ" : "期日"}">${esc(t.task.due.replace(/-/g, "/"))}</span>` : ""}
           <span>${STATUS_LABEL[t.task.status]}</span></span>
         </button></div>`;
     }).join("")}</div>`).join("")
-    : `<p class="empty-note">タスクがまだありません。詳細モードでノードを選び、「タスク」から担当と期日を付けてください。</p>`;
+    : `<p class="empty-ic" aria-label="タスクがありません">${icon("task")}</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -894,7 +916,7 @@ function bindEvents() {
     <button class="template-btn" data-template="${t.key}">
       <span class="branches">${(t.branches.length ? t.branches : [[""]]).slice(0, 4).map((b, i) =>
         `<i style="background:${BRANCH_COLORS[i % BRANCH_COLORS.length]};width:${26 + i * 5}px"></i>`).join("")}</span>
-      <span><b>${t.name}</b><span>${t.desc}</span></span>
+      <b>${t.name}</b>
     </button>`).join("");
   $("#template-list").addEventListener("click", e => {
     const btn = e.target.closest("[data-template]"); if (!btn) return;
@@ -1199,7 +1221,7 @@ function bindEvents() {
     walk(map, (node, depth, path) => { if (node.text.includes(q)) hits.push({ node, path }); });
     $("#search-results").innerHTML = hits.slice(0, 30).map(h =>
       `<button data-hit="${h.node.id}">${esc(h.node.text)}<div class="path">${esc(h.path.join(" / "))}</div></button>`).join("")
-      || `<p class="sheet-note">見つかりませんでした。</p>`;
+      || `<p class="empty-ic" aria-label="見つかりませんでした">${icon("search")}</p>`;
   });
   $("#search-results").addEventListener("click", e => {
     const b = e.target.closest("[data-hit]"); if (!b) return;
