@@ -11,7 +11,7 @@
 要件は [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)、デザイン方針は [docs/DESIGN.md](docs/DESIGN.md)、
 エンジン判断は [docs/ENGINE.md](docs/ENGINE.md) を参照。開発はGitHub Issueで管理する。
 
-## v0.4.0
+## v0.4.1
 Issue #14のUI/UX監査を受けて刷新。白地（#ffffff）＋薄い面（#f7f7f5）＋オレンジ（#f47732、
 文字・CTA・フォーカスは濃い #c7500f）のトークンに集約し、ニューモーフィックな二重影・凹み・
 ベージュ地を除去。余白は4pxスケール、ナビとモード切替はラベル付き、シートはテキスト見出し必須、

@@ -1,7 +1,7 @@
 "use strict";
-/* Soft Mind v0.4.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.4.0";
-/* v0.4.0 palette (Issue #14): white ground, orange accent. Branch colours are
+/* Soft Mind v0.4.1 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.4.1";
+/* v0.4.1 palette (Issue #14): white ground, orange accent. Branch colours are
    desaturated so the canvas stays calm; they only carry distinction.
    See docs/DESIGN.md for tokens. */
 const BRANCH_COLORS = ["#a85b3f", "#8f6b1f", "#67783e", "#47756e", "#546b85", "#7e5a72"];

@@ -363,7 +363,10 @@ input[type="range"]{width:100%;accent-color:var(--accent-strong);height:36px}
   #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main"}
   #topbar{flex-wrap:wrap;gap:var(--s2);padding:var(--s2) var(--s3)}
   .brand{padding:0}
-  #map-title{flex:1 1 auto;padding:var(--s2)}
+  #map-title-wrap{order:2;flex:1 1 120px}
+  #map-title{flex:1 1 auto;min-width:0;width:100%;padding:var(--s2)}
+  #btn-search{order:3}
+  #btn-theme{order:4}
   #save-state{order:5}
   .mode-toggle{order:6;margin-left:auto}
   .view{padding:var(--s4) var(--s4) 96px}

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=0.4.0">
+<link rel="stylesheet" href="styles.css?v=0.4.1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -71,15 +71,15 @@
     </button>
     <div id="map-title-wrap">
       <input id="map-title" aria-label="マップ名" autocomplete="off">
-      <span id="save-state" role="status"><svg aria-hidden="true"><use href="#i-check"/></svg>保存済み</span>
     </div>
+    <span id="save-state" role="status"><svg aria-hidden="true"><use href="#i-check"/></svg>保存済み</span>
     <div class="mode-toggle" role="group" aria-label="表示モード">
       <button id="mode-simple" aria-pressed="true"><svg aria-hidden="true"><use href="#i-simple"/></svg>シンプル</button>
       <button id="mode-detail" aria-pressed="false"><svg aria-hidden="true"><use href="#i-detail"/></svg>詳細</button>
     </div>
     <button id="btn-search" class="icon-btn" aria-label="ノード検索" title="検索"><svg><use href="#i-search"/></svg></button>
     <button id="btn-theme" class="icon-btn" aria-label="テーマ切替" title="明暗"><svg><use href="#i-moon"/></svg></button>
-    <span id="version-bar"><span id="version">v0.4.0</span></span>
+    <span id="version-bar"><span id="version">v0.4.1</span></span>
   </header>
 
   <nav id="rail" aria-label="画面切替">
@@ -268,6 +268,6 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script src="app.js?v=0.4.0"></script>
+<script src="app.js?v=0.4.1"></script>
 </body>
 </html>

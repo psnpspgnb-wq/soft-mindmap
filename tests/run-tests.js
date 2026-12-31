@@ -169,7 +169,7 @@ check("fit keeps whole map inside narrow viewports", () => {
   assert(wide.maxX * fit.k + fit.x <= 360 - 15);
 });
 
-check("version is 0.4.0", () => assert.strictEqual(M.VERSION, "0.4.0"));
+check("version is 0.4.1", () => assert.strictEqual(M.VERSION, "0.4.1"));
 check("branch lines are strong in export", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);
   const svg = M.buildExportSVG(map, true, false);
