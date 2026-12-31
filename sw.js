@@ -1,7 +1,7 @@
 /* Soft Mind service worker: network-first for the shell, cache fallback offline. */
-const CACHE = "soft-mind-v0.1.0";
+const CACHE = "soft-mind-v0.1.1";
 const ASSETS = [
-  "./", "./index.html", "./styles.css?v=0.1.0", "./app.js?v=0.1.0",
+  "./", "./index.html", "./styles.css?v=0.1.1", "./app.js?v=0.1.1",
   "./manifest.webmanifest", "./icons/icon.svg",
   "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"

@@ -1,6 +1,6 @@
 "use strict";
-/* Soft Mind v0.1.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.1.0";
+/* Soft Mind v0.1.1 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.1.1";
 const BRANCH_COLORS = ["#3d8b8b", "#5b74b8", "#6d9a5f", "#b07d4f", "#8a739e", "#a85d6e"];
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
@@ -292,24 +292,77 @@ function foldToDepth(map, maxDepth) {
 }
 
 /* ---------- layout (rightward tree) ---------- */
-function estimateNodeSize(node, detail) {
+/* Badge labels must mirror nodeBadges() so layout height matches what is drawn. */
+function badgeLabels(map, node, detail) {
+  if (!detail) return [];
+  const out = [];
+  const prog = map ? taskProgress(map, node) : null;
+  if (node.task && node.task.enabled) {
+    const t = node.task, ds = dueState(t);
+    if (t.assignee) out.push({ text: t.assignee, extra: 20 }); // avatar
+    if (t.due) out.push({ text: t.due.slice(5).replace("-", "/") + (ds === "overdue" ? " 期限切れ" : ds === "soon" ? " 今週" : ""), extra: 16 }); // calendar icon
+    out.push({ text: STATUS_LABEL[t.status] || t.status, extra: 0 });
+    if (t.priority === "high") out.push({ text: "優先度 高", extra: 0 });
+  } else if (prog !== null && node.children.length) {
+    out.push({ text: "進捗 " + prog + "%", extra: 0 });
+  }
+  (node.tags || []).forEach(tag => out.push({ text: tag, extra: 0 }));
+  return out;
+}
+function estimateNodeSize(node, detail, map) {
   const text = node.text || " ";
-  const lines = Math.max(1, Math.ceil(text.length / 13));
-  const w = Math.min(270, Math.max(118, 34 + Math.min(text.length, 13) * 15));
-  let h = 22 + lines * 23;
-  if (detail && node.task && node.task.enabled) h += 30;
+  const isRoot = map && node.id === map.rootId;
+  let w = Math.min(270, Math.max(118, 34 + Math.min(text.length, 13) * 15));
+  // Detail nodes carrying badges get a wider card so pills wrap into fewer rows.
+  if (detail && ((node.task && node.task.enabled) || (node.tags && node.tags.length))) w = Math.max(w, 200);
+  const innerW = w - 30; // left border + horizontal padding
+  const charW = isRoot ? 18 : 15;
+  const lines = Math.max(1, Math.ceil(text.length * charW / innerW));
+  let h = (isRoot ? 34 : 22) + lines * (isRoot ? 28 : 24);
+  if (detail) {
+    const badges = badgeLabels(map, node, detail);
+    if (badges.length) {
+      // greedy wrap of badge pills inside the node, 26px per row (pill + gap)
+      let rows = 1, rowW = 0;
+      badges.forEach(b => {
+        let bw = 18 + (b.extra || 0);
+        for (const ch of b.text) bw += ch.codePointAt(0) < 128 ? 7 : 12;
+        bw = Math.min(bw, innerW);
+        if (rowW > 0 && rowW + 5 + bw > innerW) { rows++; rowW = bw; }
+        else rowW += (rowW > 0 ? 5 : 0) + bw;
+      });
+      h += 7 + rows * 26;
+    }
+    const prog = map ? taskProgress(map, node) : null;
+    if (prog !== null && node.children.length) h += 18; // progress track + margin
+  }
   return { w, h };
+}
+/* Fit bounds into a viewport, honouring reserved insets (toolbars / bottom bar).
+   Pure so it can be unit-tested; never clamps scale so hard that nodes are cut off. */
+function computeFit(bounds, viewport, insets) {
+  insets = insets || {};
+  const pad = insets.pad != null ? insets.pad : 18;
+  const left = (insets.left || 0) + pad, right = (insets.right || 0) + pad;
+  const top = (insets.top || 0) + pad, bottom = (insets.bottom || 0) + pad;
+  const availW = Math.max(40, viewport.width - left - right);
+  const availH = Math.max(40, viewport.height - top - bottom);
+  const w = Math.max(1, bounds.maxX - bounds.minX), h = Math.max(1, bounds.maxY - bounds.minY);
+  const k = Math.min(1.15, availW / w, availH / h);
+  return { k,
+    x: left + (availW - w * k) / 2 - bounds.minX * k,
+    y: top + (availH - h * k) / 2 - bounds.minY * k };
 }
 function layoutMap(map, detail) {
   const pos = {}; const GAP_X = 74, GAP_Y = 20;
   function subtreeHeight(id) {
-    const node = map.nodes[id]; const size = estimateNodeSize(node, detail);
+    const node = map.nodes[id]; const size = estimateNodeSize(node, detail, map);
     if (node.collapsed || !node.children.length) return size.h;
     const kids = node.children.reduce((s, cid) => s + subtreeHeight(cid), 0) + GAP_Y * (node.children.length - 1);
     return Math.max(size.h, kids);
   }
   function place(id, x, cy) {
-    const node = map.nodes[id]; const size = estimateNodeSize(node, detail);
+    const node = map.nodes[id]; const size = estimateNodeSize(node, detail, map);
     pos[id] = { x, y: cy - size.h / 2, w: size.w, h: size.h, cx: x + size.w / 2, cy };
     if (node.collapsed || !node.children.length) return;
     const total = node.children.reduce((s, cid) => s + subtreeHeight(cid), 0) + GAP_Y * (node.children.length - 1);
@@ -321,9 +374,10 @@ function layoutMap(map, detail) {
     });
   }
   place(map.rootId, 0, 0);
-  const all = Object.values(pos);
-  const bounds = { minX: Math.min(...all.map(p => p.x)), minY: Math.min(...all.map(p => p.y)),
-    maxX: Math.max(...all.map(p => p.x + p.w)), maxY: Math.max(...all.map(p => p.y + p.h)) };
+  const all = Object.entries(pos);
+  const bounds = { minX: Math.min(...all.map(([, p]) => p.x)), minY: Math.min(...all.map(([, p]) => p.y)),
+    maxX: Math.max(...all.map(([id, p]) => p.x + p.w + (map.nodes[id].children.length ? 14 : 0))),
+    maxY: Math.max(...all.map(([, p]) => p.y + p.h)) };
   return { pos, bounds };
 }
 function buildExportSVG(map, detail, dark) {
@@ -358,7 +412,8 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = { VERSION, TEMPLATES, makeMap, makeNode, walk, descendants, branchColor, taskProgress,
     dueState, collectTasks, dashboardStats, branchStats, mapToMarkdown, aiMarkdown, parseMarkdown,
     mapToJSON, validateAndBuildMap, tasksToCSV, tasksToMarkdownTable, sortSiblings, findCleanup,
-    removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr };
+    removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr,
+    estimateNodeSize, badgeLabels, computeFit };
 }
 
 /* ================= UI ================= */
@@ -551,13 +606,38 @@ function renderEditor() {
   updateUndoButtons();
 }
 function fitView() {
-  const wrap = $("#canvas-wrap"); if (!layoutCache) return;
-  const { bounds } = layoutCache;
-  const w = bounds.maxX - bounds.minX, h = bounds.maxY - bounds.minY;
-  const k = Math.min(1.15, Math.max(0.18, Math.min((wrap.clientWidth - 70) / w, (wrap.clientHeight - 150) / h)));
-  cam.k = k;
-  cam.x = (wrap.clientWidth - w * k) / 2 - bounds.minX * k;
-  cam.y = (wrap.clientHeight - h * k) / 2 - bounds.minY * k;
+  const wrap = $("#canvas-wrap");
+  renderEditor(); // refresh layout for the current mode before measuring
+  if (!layoutCache || !wrap.clientWidth || !wrap.clientHeight) return;
+  // Measure the real drawn nodes (badges may wrap taller than the estimate).
+  let { bounds } = layoutCache;
+  const nodeEls = $$("#nodes .node");
+  if (nodeEls.length) {
+    bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    nodeEls.forEach(el => {
+      const fold = el.querySelector(".fold-btn") ? 14 : 0;
+      bounds.minX = Math.min(bounds.minX, el.offsetLeft);
+      bounds.minY = Math.min(bounds.minY, el.offsetTop);
+      bounds.maxX = Math.max(bounds.maxX, el.offsetLeft + el.offsetWidth + fold);
+      bounds.maxY = Math.max(bounds.maxY, el.offsetTop + el.offsetHeight);
+    });
+  }
+  // Reserve the bands actually occupied by floating UI over the canvas.
+  const wrapRect = wrap.getBoundingClientRect();
+  const insets = { pad: 16 };
+  const tools = $("#canvas-tools");
+  if (tools) insets.top = Math.max(0, tools.getBoundingClientRect().bottom - wrapRect.top);
+  let bottom = 0;
+  const actions = $("#node-actions");
+  if (actions && !actions.hidden) bottom = Math.max(bottom, wrapRect.bottom - actions.getBoundingClientRect().top);
+  const rail = $("#rail");
+  if (rail && getComputedStyle(rail).position === "fixed") {
+    const r = rail.getBoundingClientRect();
+    if (r.top < wrapRect.bottom) bottom = Math.max(bottom, wrapRect.bottom - r.top);
+  }
+  insets.bottom = bottom;
+  const fit = computeFit(bounds, { width: wrap.clientWidth, height: wrap.clientHeight }, insets);
+  cam.k = fit.k; cam.x = fit.x; cam.y = fit.y;
   renderEditor();
 }
 function centerNode(id) {

@@ -126,4 +126,49 @@ check("SVG export", () => {
   assert(svg.startsWith("<svg") && svg.includes("目的") && !svg.includes("P<>&"));
 });
 
+check("detail layout reserves badge height (no node overlap)", () => {
+  const map = M.makeMap("P", M.TEMPLATES[2]);
+  const root = map.nodes[map.rootId];
+  const work = root.children.map(id => map.nodes[id]).find(n => n.text === "作業");
+  work.children.forEach((cid, i) => {
+    map.nodes[cid].task = { enabled: true, status: "doing", assignee: "担当者" + i,
+      due: "2020-01-01", priority: "high", progress: 50 };
+    map.nodes[cid].tags = ["承認待ち", "外部確認"];
+  });
+  const leaf = map.nodes[work.children[0]];
+  const simpleH = M.estimateNodeSize(leaf, false, map).h;
+  const detailH = M.estimateNodeSize(leaf, true, map).h;
+  assert(detailH >= simpleH + 52, `badge rows reserved: ${simpleH} -> ${detailH}`);
+  assert(M.badgeLabels(map, leaf, true).length >= 5);
+  assert.strictEqual(M.badgeLabels(map, leaf, false).length, 0);
+  // every pair of laid-out nodes must be vertically disjoint or horizontally disjoint
+  const { pos } = M.layoutMap(map, true);
+  const rects = Object.values(pos);
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+    const a = rects[i], b = rects[j];
+    const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    assert(!overlap, `nodes overlap: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+  }
+});
+
+check("fit keeps whole map inside narrow viewports", () => {
+  const map = M.makeMap("P", M.TEMPLATES[2]);
+  const { bounds } = M.layoutMap(map, true);
+  [360, 390, 540].forEach(width => {
+    const height = 700;
+    const fit = M.computeFit(bounds, { width, height }, { pad: 16, top: 58, bottom: 150 });
+    const left = bounds.minX * fit.k + fit.x, right = bounds.maxX * fit.k + fit.x;
+    const top = bounds.minY * fit.k + fit.y, bottom = bounds.maxY * fit.k + fit.y;
+    assert(left >= 15 && right <= width - 15, `${width}px horizontal: ${left}..${right}`);
+    assert(top >= 73 && bottom <= height - 165, `${width}px vertical: ${top}..${bottom}`);
+    assert(fit.k > 0 && fit.k <= 1.15);
+  });
+  // a very wide map still fits (no minimum-scale clamp cutting it off)
+  const wide = { minX: 0, minY: -200, maxX: 4000, maxY: 200 };
+  const fit = M.computeFit(wide, { width: 360, height: 640 }, { pad: 16, top: 58, bottom: 150 });
+  assert(wide.maxX * fit.k + fit.x <= 360 - 15);
+});
+
+check("version is 0.1.1", () => assert.strictEqual(M.VERSION, "0.1.1"));
+
 console.log(`\n${passed} tests passed`);
