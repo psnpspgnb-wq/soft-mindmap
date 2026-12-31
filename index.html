@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="styles.css?v=0.5.0">
+<link rel="stylesheet" href="styles.css?v=0.6.0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,7 +79,7 @@
     </div>
     <button id="btn-search" class="icon-btn" aria-label="ノード検索" title="検索"><svg><use href="#i-search"/></svg></button>
     <button id="btn-theme" class="icon-btn" aria-label="テーマ切替" title="明暗"><svg><use href="#i-moon"/></svg></button>
-    <span id="version-bar"><span id="version">v0.5.0</span></span>
+    <span id="version-bar"><span id="version">v0.6.0</span></span>
   </header>
 
   <nav id="rail" aria-label="画面切替">
@@ -119,11 +119,9 @@
         <div id="zoom-label" aria-hidden="true">100%</div>
         <div id="node-actions" hidden>
           <button data-act="child" aria-label="子を追加" title="子を追加"><svg aria-hidden="true"><use href="#i-child"/></svg><span>子追加</span></button>
-          <button data-act="sibling" aria-label="兄弟を追加" title="兄弟を追加"><svg aria-hidden="true"><use href="#i-sibling"/></svg><span>兄弟追加</span></button>
           <button data-act="edit" aria-label="編集" title="編集"><svg aria-hidden="true"><use href="#i-pen"/></svg><span>編集</span></button>
           <button data-act="task" aria-label="タスク" title="タスク"><svg aria-hidden="true"><use href="#i-task"/></svg><span>タスク</span></button>
-          <button data-act="fold" aria-label="折りたたむ" title="折りたたむ"><svg aria-hidden="true"><use href="#i-fold"/></svg><span>折りたたむ</span></button>
-          <span class="act-sep" aria-hidden="true"></span><button data-act="delete" class="danger" aria-label="削除" title="削除"><svg aria-hidden="true"><use href="#i-trash"/></svg><span>削除</span></button>
+          <button data-act="more" aria-label="その他の操作" title="その他"><svg aria-hidden="true"><use href="#i-dots"/></svg><span>その他</span></button>
         </div>
       </div>
     </section>
@@ -172,6 +170,7 @@
 </div>
 
 <aside id="panel-task" class="sheet side" role="dialog" aria-labelledby="task-panel-title" hidden>
+  <div class="sheet-grab" aria-hidden="true"></div>
   <div class="sheet-head"><div><h2 id="task-panel-title">タスク</h2>
     <p class="desc">担当・期日・状態を付けると、進捗とタスク一覧に集まります。</p></div>
     <button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
@@ -266,8 +265,19 @@
   <div id="search-results"></div>
 </div>
 
+<div id="sheet-node-more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-node-more-title" hidden>
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="sheet-node-more-title">ノードの操作</h2></div>
+    <button class="icon-btn sheet-close" aria-label="閉じる"><svg><use href="#i-x"/></svg></button></div>
+  <div class="organize-list">
+    <button data-more-act="sibling"><svg aria-hidden="true"><use href="#i-sibling"/></svg><span>兄弟を追加する</span></button>
+    <button data-more-act="fold"><svg aria-hidden="true"><use href="#i-fold"/></svg><span id="more-fold-label">折りたたむ</span></button>
+    <button data-more-act="delete" id="more-delete" class="danger-row"><svg aria-hidden="true"><use href="#i-trash"/></svg><span>このノードを削除する</span></button>
+  </div>
+</div>
+
 <div id="toast" role="status" hidden></div>
 
-<script src="app.js?v=0.5.0"></script>
+<script src="app.js?v=0.6.0"></script>
 </body>
 </html>

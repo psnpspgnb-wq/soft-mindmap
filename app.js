@@ -1,17 +1,19 @@
 "use strict";
-/* Soft Mind v0.5.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.5.0";
-/* v0.5.0 palette: soft UI material (warm-white ceramic ground #f4f0e9) is the
+/* Soft Mind v0.6.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.6.0";
+/* v0.6.0 palette: soft UI material (warm-white ceramic ground #f4f0e9) is the
    non-negotiable theme; orange only on the active thing. Branch colours are
    desaturated so the canvas stays calm; they only carry distinction.
    See docs/DESIGN.md for tokens. */
-const BRANCH_COLORS = ["#9e5438", "#85631c", "#5f7038", "#47756e", "#546b85", "#7e5a72"];
+/* hues spread apart (9/42/82/174/220/319) so neighbouring branches read apart */
+const BRANCH_COLORS = ["#9c4636", "#7f6526", "#5c7236", "#35706a", "#50648c", "#7c526f"];
 const BRANCH_COLORS_DARK = ["#e8a17c", "#d9b45c", "#a9bc72", "#7fb3ab", "#9db1c7", "#c29db2"];
 const LEGACY_BRANCH_COLORS = {
   "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5,
   "#2f7a7a": 0, "#4663a8": 1, "#527f45": 2, "#96683c": 3, "#735a8c": 4, "#96485c": 5,
   "#b6542f": 0, "#9c6a14": 1, "#687a35": 2, "#2f766e": 3, "#4d6885": 4, "#7c4a63": 5,
-  "#a85b3f": 0, "#8f6b1f": 1, "#67783e": 2 };
+  "#a85b3f": 0, "#8f6b1f": 1, "#67783e": 2,
+  "#9e5438": 0, "#85631c": 1, "#5f7038": 2, "#47756e": 3, "#546b85": 4, "#7e5a72": 5 };
 const EDGE_WIDTH = 2.6, EDGE_HALO_WIDTH = 5.2;
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
@@ -100,9 +102,10 @@ function addNodeToMap(map, kind, selectedId) {
 }
 /* Centres of the tap-to-add handles for a laid-out node: child to the right
    (where children grow), sibling below (where siblings stack). Root: child only. */
-function addHandlePositions(p, isRoot) {
+function addHandlePositions(p, isRoot, hasFold) {
   return {
-    child: { x: p.x + p.w + 40, y: p.cy },
+    // clear of the fold button, which straddles the node's right edge
+    child: { x: p.x + p.w + (hasFold ? 54 : 40), y: p.cy },
     sibling: isRoot ? null : { x: p.cx, y: p.y + p.h + 28 }
   };
 }
@@ -355,12 +358,21 @@ function badgeLabels(map, node, detail) {
 function estimateNodeSize(node, detail, map) {
   const text = node.text || " ";
   const isRoot = map && node.id === map.rootId;
-  let w = Math.min(270, Math.max(118, 34 + Math.min(text.length, 13) * 15));
+  // Width follows the text (full-width glyphs ~1em, ASCII ~0.55em) so a
+  // short title like 「プロジェクト名」 never wraps mid-word; cap keeps long
+  // text wrapping inside a readable card.
+  const fontPx = isRoot ? 17 : 15;
+  const textW = Math.max(...text.split("\n").map(line =>
+    [...line].reduce((sum, ch) => sum + (ch.codePointAt(0) < 128 ? fontPx * 0.55 : fontPx), 0)));
+  const padW = isRoot ? 53 : 37; // left border + horizontal padding
+  let w = Math.min(270, Math.max(118, Math.ceil(textW) + padW + 4));
   // Detail nodes carrying badges get a wider card so pills wrap into fewer rows.
   if (detail && ((node.task && node.task.enabled) || (node.tags && node.tags.length))) w = Math.max(w, 200);
-  const innerW = w - (isRoot ? 53 : 37); // left border + horizontal padding
-  const charW = isRoot ? 18 : 15;
-  const lines = Math.max(1, Math.ceil(text.length * charW / innerW));
+  const innerW = w - padW;
+  const lines = text.split("\n").reduce((n, line) => {
+    const lw = [...line].reduce((sum, ch) => sum + (ch.codePointAt(0) < 128 ? fontPx * 0.55 : fontPx), 0);
+    return n + Math.max(1, Math.ceil(lw / innerW));
+  }, 0);
   let h = (isRoot ? 34 : 22) + lines * (isRoot ? 28 : 24);
   if (detail) {
     const badges = badgeLabels(map, node, detail);
@@ -391,7 +403,10 @@ function computeFit(bounds, viewport, insets) {
   const availW = Math.max(40, viewport.width - left - right);
   const availH = Math.max(40, viewport.height - top - bottom);
   const w = Math.max(1, bounds.maxX - bounds.minX), h = Math.max(1, bounds.maxY - bounds.minY);
-  const k = Math.min(1.15, availW / w, availH / h);
+  // Wide screens may scale up further so the map uses the canvas (PC);
+  // phones keep the calmer cap.
+  const maxK = viewport.width >= 1200 ? 1.6 : viewport.width >= 900 ? 1.35 : 1.15;
+  const k = Math.min(maxK, availW / w, availH / h);
   return { k,
     x: left + (availW - w * k) / 2 - bounds.minX * k,
     y: top + (availH - h * k) / 2 - bounds.minY * k };
@@ -448,19 +463,24 @@ function buildExportSVG(map, detail, dark) {
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${bg}"/>${edges}${boxes}</svg>`;
 }
-const AVATAR_COLORS = ["#9e5438", "#85631c", "#5f7038", "#47756e", "#546b85", "#7e5a72", "#b84a0d"];
+const AVATAR_COLORS = ["#9c4636", "#7f6526", "#5c7236", "#35706a", "#50648c", "#7c526f", "#b84a0d"];
 function avatarColor(name) {
   let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 997;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
+/* The node action bar shows only for a live selection in the editor.
+   A stale selectedId (node deleted / map switched) must never leave it up. */
+function shouldShowNodeActions(map, selectedId, view) {
+  return view === "editor" && !!selectedId && !!(map && map.nodes[selectedId]);
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { VERSION, TEMPLATES, makeMap, makeNode, walk, descendants, branchColor, taskProgress,
     dueState, collectTasks, dashboardStats, branchStats, mapToMarkdown, aiMarkdown, parseMarkdown,
     mapToJSON, validateAndBuildMap, tasksToCSV, tasksToMarkdownTable, sortSiblings, findCleanup,
     removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr,
     estimateNodeSize, badgeLabels, computeFit, BRANCH_COLORS, BRANCH_COLORS_DARK, EDGE_WIDTH,
-    addNodeToMap, addHandlePositions, isDoubleTap, LEGACY_BRANCH_COLORS };
+    addNodeToMap, addHandlePositions, isDoubleTap, LEGACY_BRANCH_COLORS, shouldShowNodeActions };
 }
 
 /* ================= UI ================= */
@@ -566,14 +586,25 @@ function renderAll() {
   renderHome(); renderEditor(); renderDashboard(); renderTasks();
   if (view === "outline" && map) $("#outline-text").value = mapToMarkdown(map);
 }
+let pendingReturnFit = false;
 function setView(v) {
+  const returning = v === "editor" && view !== "editor";
   view = v;
   $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
   const railBtns = $$("#rail button");
   railBtns.forEach(b => b.classList.toggle("active", b.dataset.view === v));
   const map = currentMap();
   if (v === "outline" && map) $("#outline-text").value = mapToMarkdown(map);
-  if (v === "editor") requestAnimationFrame(() => renderEditor());
+  if (v === "editor") {
+    renderEditor();
+    // Returning from tasks/dashboard/etc: show the whole map once, so a
+    // stale pan position never hides nodes. A jump-to-node right after
+    // (selectNode with center) cancels this.
+    if (returning) {
+      pendingReturnFit = true;
+      requestAnimationFrame(() => { if (pendingReturnFit) { pendingReturnFit = false; fitView(); } });
+    }
+  }
   renderHome(); renderDashboard(); renderTasks();
 }
 
@@ -628,7 +659,7 @@ function addHandlesHtml(map, pos) {
   if (!node || !p || view !== "editor" || document.querySelector(".node-editor")) { handleShownFor = null; return ""; }
   const animate = handleShownFor !== selectedId;
   handleShownFor = selectedId;
-  const spots = addHandlePositions(p, selectedId === map.rootId);
+  const spots = addHandlePositions(p, selectedId === map.rootId, node.children.length > 0);
   const hit = Math.min(64, Math.max(46, 46 / cam.k));
   const btn = (kind, spot, label) => spot ? `<button class="add-handle${animate ? " pop" : ""}" data-add="${kind}"
     aria-label="${label}" title="${label}"
@@ -669,7 +700,8 @@ function renderEditor() {
   edgesEl.style.transform = `translate(0px,${bounds.minY - 40}px)`;
   edgesEl.setAttribute("viewBox", `0 ${bounds.minY - 40} ${Math.max(1, bounds.maxX + 80)} ${Math.max(1, bounds.maxY - bounds.minY + 80)}`);
   nodesEl.innerHTML = html + addHandlesHtml(map, pos);
-  $("#node-actions").hidden = !selectedId || view !== "editor";
+  if (selectedId && !map.nodes[selectedId]) selectedId = null;
+  $("#node-actions").hidden = !shouldShowNodeActions(map, selectedId, view);
   updateUndoButtons();
 }
 function fitView() {
@@ -814,7 +846,7 @@ function openSheet(id) {
   if (!sheet) return;
   if ($("#sheet-backdrop").hidden) sheetReturnFocus = document.activeElement;
   $("#sheet-backdrop").hidden = false;
-  $$(".sheet").forEach(s => { s.hidden = s.id !== id; });
+  $$(".sheet").forEach(s => { s.hidden = s.id !== id; s.style.setProperty("--drag-y", "0px"); });
   const first = sheet.querySelector("input, select, textarea, button:not(.sheet-close)") || sheet.querySelector(".sheet-close");
   if (first) setTimeout(() => first.focus(), 30);
 }
@@ -902,6 +934,7 @@ function startEdit(id, selectAll) {
   ta.addEventListener("pointerdown", e => e.stopPropagation());
 }
 function selectNode(id, center) {
+  if (center) pendingReturnFit = false;
   selectedId = id; renderEditor();
   if (center) centerNode(id);
 }
@@ -926,7 +959,9 @@ function openTaskPanel() {
   $("#task-panel-title").textContent = node.text || "タスク";
   const t = node.task;
   $("#task-enabled").setAttribute("aria-checked", String(!!t.enabled));
-  $("#task-fields").style.opacity = t.enabled ? "1" : ".45";
+  const fields = $("#task-fields");
+  fields.classList.toggle("disabled", !t.enabled);
+  fields.querySelectorAll("button, input").forEach(el => { el.disabled = !t.enabled; });
   $$("#task-status button").forEach(b => b.classList.toggle("active", b.dataset.v === t.status));
   $$("#task-priority button").forEach(b => b.classList.toggle("active", b.dataset.v === t.priority));
   $("#task-assignee").value = t.assignee || "";
@@ -1060,6 +1095,7 @@ function bindEvents() {
 
   /* canvas pointer: pan / pinch / node drag */
   const wrap = $("#canvas-wrap");
+  const setMoving = on => document.body.classList.toggle("canvas-moving", on);
   const pointers = new Map();
   let panStart = null, pinchStart = null, dragNode = null, lastTap = { id: null, time: 0 };
   let blankTap = null, lastBlankTap = null; // blank single tap deselects, double tap adds a branch
@@ -1072,7 +1108,7 @@ function bindEvents() {
       const [a, b] = Array.from(pointers.values());
       pinchStart = { dist: Math.hypot(a.x - b.x, a.y - b.y), k: cam.k,
         mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, camX: cam.x, camY: cam.y };
-      dragNode = null; panStart = null; blankTap = null; lastBlankTap = null; return;
+      dragNode = null; panStart = null; blankTap = null; lastBlankTap = null; setMoving(true); return;
     }
     if (nodeEl && !e.target.closest("[data-fold]")) {
       const id = nodeEl.dataset.node;
@@ -1116,6 +1152,7 @@ function bindEvents() {
     }
     if (panStart) {
       if (blankTap && Math.hypot(e.clientX - blankTap.x, e.clientY - blankTap.y) > 10) blankTap.moved = true;
+      if (Math.hypot(e.clientX - panStart.x, e.clientY - panStart.y) > 10) setMoving(true);
       cam.x = panStart.camX + (e.clientX - panStart.x);
       cam.y = panStart.camY + (e.clientY - panStart.y);
       renderEditor();
@@ -1124,9 +1161,10 @@ function bindEvents() {
   const endPointer = e => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
+    if (pointers.size === 0) setMoving(false);
     if (blankTap && e.type === "pointerup") {
       const tap = { x: e.clientX, y: e.clientY, time: Date.now() };
-      if (!blankTap.moved && tap.time - blankTap.time < 450 && pointers.size === 0) {
+      if (!blankTap.moved && tap.time - blankTap.time < 700 && pointers.size === 0) {
         if (isDoubleTap(lastBlankTap, tap)) { lastBlankTap = null; blankTap = null; dragNode = null; panStart = null; addNode("branch"); return; }
         lastBlankTap = tap;
         if (selectedId) { selectedId = null; renderEditor(); }
@@ -1180,8 +1218,43 @@ function bindEvents() {
     else if (btn.dataset.act === "sibling") addNode("sibling");
     else if (btn.dataset.act === "edit") startEdit(selectedId);
     else if (btn.dataset.act === "task") { if (map.mode !== "detail") { map.mode = "detail"; renderAll(); } openTaskPanel(); }
-    else if (btn.dataset.act === "fold") { snapshot(); node.collapsed = !node.collapsed; renderAll(); markDirty(); }
-    else if (btn.dataset.act === "delete") deleteNode(selectedId);
+    else if (btn.dataset.act === "more") {
+      $("#more-fold-label").textContent = node.collapsed ? "展開する" : "折りたたむ";
+      $("#more-delete").disabled = selectedId === map.rootId;
+      openSheet("sheet-node-more");
+    }
+  });
+  $("#sheet-node-more").addEventListener("click", e => {
+    const btn = e.target.closest("[data-more-act]"); if (!btn || btn.disabled) return;
+    const map = currentMap(); const node = map.nodes[selectedId]; if (!node) { closeSheets(); return; }
+    const act = btn.dataset.moreAct;
+    closeSheets();
+    if (act === "sibling") addNode("sibling");
+    else if (act === "fold") { snapshot(); node.collapsed = !node.collapsed; renderAll(); markDirty(); }
+    else if (act === "delete") deleteNode(selectedId);
+  });
+  /* grab-handle drag closes bottom sheets (narrow screens) */
+  $$(".sheet-grab").forEach(handle => {
+    let drag = null;
+    handle.addEventListener("pointerdown", e => {
+      if (!matchMedia("(max-width:760px)").matches) return;
+      drag = { y: e.clientY, sheet: handle.closest(".sheet") };
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dy = Math.max(0, e.clientY - drag.y);
+      drag.sheet.style.setProperty("--drag-y", dy + "px");
+    });
+    const endDrag = e => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      drag.sheet.style.setProperty("--drag-y", "0px");
+      drag = null;
+      if (dy > 80) closeSheets();
+    };
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
   });
   $("#btn-undo").addEventListener("click", undo);
   $("#btn-redo").addEventListener("click", redo);
