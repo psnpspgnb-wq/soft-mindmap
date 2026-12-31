@@ -6,10 +6,16 @@
 - ダッシュボードで完了率、期限切れ、担当者別・枝別の進捗を可視化
 - AI用Markdown / JSONコピーで、任意のAIへ分析・次工程を渡せる
 - データは端末内保存（IndexedDB）。外部送信なし
-- UIは白基調・オレンジアクセントのミニマルデザイン（境界線と余白で構造化、ラベル付きナビ）
+- UIはソフトUI（白い陶器素材＋左上光源の二重影、オレンジは有効なものだけ）＋ラベル付きナビ
 
 要件は [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)、デザイン方針は [docs/DESIGN.md](docs/DESIGN.md)、
 エンジン判断は [docs/ENGINE.md](docs/ENGINE.md) を参照。開発はGitHub Issueで管理する。
+
+## v0.5.0
+Sa判定でソフトUI素材を復帰。地と面は同じ温白色の陶器（地 #f4f0e9、面 #fbf8f2）、
+二重影トークン（raised / inset）で浮く面・凹む溝・沈む選択ピルを表現。
+Issue #14のラベル付きナビ、シート見出し、4px余白、タイポ階層、Primary CTA一つは維持し、
+素材を消すフラット化だけを取り下げた。ダークも暖色地のソフトUI素材。
 
 ## v0.4.1
 Issue #14のUI/UX監査を受けて刷新。白地（#ffffff）＋薄い面（#f7f7f5）＋オレンジ（#f47732、

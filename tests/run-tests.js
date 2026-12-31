@@ -169,7 +169,7 @@ check("fit keeps whole map inside narrow viewports", () => {
   assert(wide.maxX * fit.k + fit.x <= 360 - 15);
 });
 
-check("version is 0.4.1", () => assert.strictEqual(M.VERSION, "0.4.1"));
+check("version is 0.5.0", () => assert.strictEqual(M.VERSION, "0.5.0"));
 check("branch lines are strong in export", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);
   const svg = M.buildExportSVG(map, true, false);
@@ -191,31 +191,37 @@ check("legacy branch colours migrate to white/orange palette", () => {
   assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[5]);
   branch.color = "#2f766e"; // v0.3 stored colour
   assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[3]);
+  branch.color = "#a85b3f"; // v0.4 stored colour
+  assert.strictEqual(M.branchColor(map, branch), M.BRANCH_COLORS[0]);
   // every legacy colour maps somewhere in the new palette
   Object.values(M.LEGACY_BRANCH_COLORS).forEach(i => assert(M.BRANCH_COLORS[i] && M.BRANCH_COLORS_DARK[i]));
 });
-check("palette contrast on white / neutral dark grounds (Issue #14 tokens)", () => {
+check("palette contrast on soft UI ceramic / warm dark grounds (v0.5.0 tokens)", () => {
   const lum = hex => {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
     return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   };
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  assert(cr("#202124", "#ffffff") >= 4.5, "text on white");
-  assert(cr("#6b7280", "#ffffff") >= 4.5, "muted on white");
-  assert(cr("#6b7280", "#f7f7f5") >= 4.5, "muted on surface");
-  // #f47732 alone is 2.79:1 on white, so text/CTA/focus use the strong orange
-  assert(cr("#c7500f", "#ffffff") >= 4.5, "accent-strong text on white");
-  assert(cr("#ffffff", "#c7500f") >= 4.5, "white CTA label on accent-strong");
-  M.BRANCH_COLORS.forEach(c => assert(cr(c, "#ffffff") >= 3.5, "branch line " + c));
-  assert(cr("#ececee", "#17181a") >= 4.5, "dark text");
-  assert(cr("#a3a8b3", "#17181a") >= 4.5, "dark muted");
-  assert(cr("#ff9a5c", "#17181a") >= 4.5, "dark accent text");
-  M.BRANCH_COLORS_DARK.forEach(c => assert(cr(c, "#17181a") >= 4.5, "dark branch " + c));
+  // ground #f4f0e9 / surface #fbf8f2: same warm-white ceramic material
+  assert(cr("#2b2620", "#f4f0e9") >= 4.5, "text on ground");
+  assert(cr("#2b2620", "#fbf8f2") >= 4.5, "text on surface");
+  assert(cr("#6f6357", "#f4f0e9") >= 4.5, "muted on ground");
+  assert(cr("#6f6357", "#fbf8f2") >= 4.5, "muted on surface");
+  // #f47732 alone is too light for text, so text/CTA/focus use the strong orange
+  assert(cr("#b84a0d", "#f4f0e9") >= 4.5, "accent-strong text on ground");
+  assert(cr("#b84a0d", "#fbeedd") >= 4.5, "accent-strong text on selected ground");
+  assert(cr("#ffffff", "#b84a0d") >= 4.5, "white CTA label on accent-strong");
+  M.BRANCH_COLORS.forEach(c => assert(cr(c, "#f4f0e9") >= 4.5, "branch line " + c));
+  assert(cr("#f3ece3", "#241c16") >= 4.5, "dark text");
+  assert(cr("#b8a894", "#241c16") >= 4.5, "dark muted");
+  assert(cr("#ff9a5c", "#241c16") >= 4.5, "dark accent text");
+  assert(cr("#331d0a", "#f47732") >= 4.5, "dark CTA label on orange");
+  M.BRANCH_COLORS_DARK.forEach(c => assert(cr(c, "#241c16") >= 4.5, "dark branch " + c));
   const svg = M.buildExportSVG(M.makeMap("x", M.TEMPLATES[2]), true, false);
-  assert(svg.includes("#ffffff") && svg.includes("#202124"), "export uses white palette");
+  assert(svg.includes("#f4f0e9") && svg.includes("#2b2620"), "export uses ceramic palette");
   const svgDark = M.buildExportSVG(M.makeMap("x", M.TEMPLATES[2]), true, true);
-  assert(svgDark.includes("#17181a"), "dark export uses neutral charcoal");
+  assert(svgDark.includes("#241c16"), "dark export uses warm dark ground");
 });
 check("tap-to-add logic: child right, sibling below, branch from root", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);

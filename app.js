@@ -1,15 +1,17 @@
 "use strict";
-/* Soft Mind v0.4.1 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.4.1";
-/* v0.4.1 palette (Issue #14): white ground, orange accent. Branch colours are
+/* Soft Mind v0.5.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.5.0";
+/* v0.5.0 palette: soft UI material (warm-white ceramic ground #f4f0e9) is the
+   non-negotiable theme; orange only on the active thing. Branch colours are
    desaturated so the canvas stays calm; they only carry distinction.
    See docs/DESIGN.md for tokens. */
-const BRANCH_COLORS = ["#a85b3f", "#8f6b1f", "#67783e", "#47756e", "#546b85", "#7e5a72"];
+const BRANCH_COLORS = ["#9e5438", "#85631c", "#5f7038", "#47756e", "#546b85", "#7e5a72"];
 const BRANCH_COLORS_DARK = ["#e8a17c", "#d9b45c", "#a9bc72", "#7fb3ab", "#9db1c7", "#c29db2"];
 const LEGACY_BRANCH_COLORS = {
   "#3d8b8b": 0, "#5b74b8": 1, "#6d9a5f": 2, "#b07d4f": 3, "#8a739e": 4, "#a85d6e": 5,
   "#2f7a7a": 0, "#4663a8": 1, "#527f45": 2, "#96683c": 3, "#735a8c": 4, "#96485c": 5,
-  "#b6542f": 0, "#9c6a14": 1, "#687a35": 2, "#2f766e": 3, "#4d6885": 4, "#7c4a63": 5 };
+  "#b6542f": 0, "#9c6a14": 1, "#687a35": 2, "#2f766e": 3, "#4d6885": 4, "#7c4a63": 5,
+  "#a85b3f": 0, "#8f6b1f": 1, "#67783e": 2 };
 const EDGE_WIDTH = 2.6, EDGE_HALO_WIDTH = 5.2;
 const STATUS_LABEL = { todo: "未着手", doing: "進行中", done: "完了", hold: "保留" };
 const PRIORITY_LABEL = { high: "優先度 高", mid: "優先度 中", low: "優先度 低" };
@@ -100,8 +102,8 @@ function addNodeToMap(map, kind, selectedId) {
    (where children grow), sibling below (where siblings stack). Root: child only. */
 function addHandlePositions(p, isRoot) {
   return {
-    child: { x: p.x + p.w + 37, y: p.cy },
-    sibling: isRoot ? null : { x: p.cx, y: p.y + p.h + 30 }
+    child: { x: p.x + p.w + 40, y: p.cy },
+    sibling: isRoot ? null : { x: p.cx, y: p.y + p.h + 28 }
   };
 }
 function isDoubleTap(prev, cur) {
@@ -356,7 +358,7 @@ function estimateNodeSize(node, detail, map) {
   let w = Math.min(270, Math.max(118, 34 + Math.min(text.length, 13) * 15));
   // Detail nodes carrying badges get a wider card so pills wrap into fewer rows.
   if (detail && ((node.task && node.task.enabled) || (node.tags && node.tags.length))) w = Math.max(w, 200);
-  const innerW = w - 30; // left border + horizontal padding
+  const innerW = w - (isRoot ? 53 : 37); // left border + horizontal padding
   const charW = isRoot ? 18 : 15;
   const lines = Math.max(1, Math.ceil(text.length * charW / innerW));
   let h = (isRoot ? 34 : 22) + lines * (isRoot ? 28 : 24);
@@ -369,10 +371,10 @@ function estimateNodeSize(node, detail, map) {
         let bw = 18 + (b.extra || 0);
         for (const ch of b.text) bw += ch.codePointAt(0) < 128 ? 7 : 12;
         bw = Math.min(bw, innerW);
-        if (rowW > 0 && rowW + 5 + bw > innerW) { rows++; rowW = bw; }
-        else rowW += (rowW > 0 ? 5 : 0) + bw;
+        if (rowW > 0 && rowW + 8 + bw > innerW) { rows++; rowW = bw; }
+        else rowW += (rowW > 0 ? 8 : 0) + bw;
       });
-      h += 7 + rows * 26;
+      h += rows * 31; // pill height + 8px gap, incl. top margin
     }
     const prog = map ? taskProgress(map, node) : null;
     if (prog !== null && node.children.length) h += 18; // progress track + margin
@@ -395,7 +397,7 @@ function computeFit(bounds, viewport, insets) {
     y: top + (availH - h * k) / 2 - bounds.minY * k };
 }
 function layoutMap(map, detail) {
-  const pos = {}; const GAP_X = 74, GAP_Y = 20;
+  const pos = {}; const GAP_X = 80, GAP_Y = 24;
   function subtreeHeight(id) {
     const node = map.nodes[id]; const size = estimateNodeSize(node, detail, map);
     if (node.collapsed || !node.children.length) return size.h;
@@ -426,7 +428,7 @@ function buildExportSVG(map, detail, dark) {
   const pad = 40, W = bounds.maxX - bounds.minX + pad * 2, H = bounds.maxY - bounds.minY + pad * 2;
   const ox = -bounds.minX + pad, oy = -bounds.minY + pad;
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const bg = dark ? "#17181a" : "#ffffff", surface = dark ? "#1f2023" : "#ffffff", ink = dark ? "#ececee" : "#202124", border = dark ? "#3d3e43" : "#d8d8d4";
+  const bg = dark ? "#241c16" : "#f4f0e9", surface = dark ? "#2e251d" : "#fbf8f2", ink = dark ? "#f3ece3" : "#2b2620", border = dark ? "#4a3b2e" : "#e2d7c6";
   let edges = "", boxes = "";
   walk(map, node => {
     const p = pos[node.id]; if (!p) return;
@@ -439,14 +441,14 @@ function buildExportSVG(map, detail, dark) {
     });
     const sub = detail && node.task && node.task.enabled
       ? [node.task.assignee, node.task.due, STATUS_LABEL[node.task.status]].filter(Boolean).join(" ・ ") : "";
-    boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="12" fill="${surface}" stroke="${border}"/>` +
+    boxes += `<g><rect x="${p.x + ox}" y="${p.y + oy}" width="${p.w}" height="${p.h}" rx="16" fill="${surface}" stroke="${border}"/>` +
       `<rect x="${p.x + ox}" y="${p.y + oy}" width="5" height="${p.h}" rx="2.5" fill="${branchColor(map, node, dark)}"/>` +
       `<text x="${p.x + ox + 16}" y="${p.y + oy + 30}" font-family="sans-serif" font-size="15" font-weight="600" fill="${ink}">${esc(node.text)}</text>` +
-      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#a3a8b3" : "#6b7280"}">${esc(sub)}</text>` : "") + `</g>`;
+      (sub ? `<text x="${p.x + ox + 16}" y="${p.y + oy + p.h - 12}" font-family="sans-serif" font-size="11.5" fill="${dark ? "#b8a894" : "#6f6357"}">${esc(sub)}</text>` : "") + `</g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${bg}"/>${edges}${boxes}</svg>`;
 }
-const AVATAR_COLORS = ["#a85b3f", "#8f6b1f", "#67783e", "#47756e", "#546b85", "#7e5a72", "#c7500f"];
+const AVATAR_COLORS = ["#9e5438", "#85631c", "#5f7038", "#47756e", "#546b85", "#7e5a72", "#b84a0d"];
 function avatarColor(name) {
   let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 997;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
@@ -551,7 +553,7 @@ function applyTheme() {
   const dark = state.theme === "dark" || (state.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#btn-theme").innerHTML = icon(dark ? "sun" : "moon");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#17181a" : "#ffffff";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#241c16" : "#f4f0e9";
 }
 
 /* ---------- rendering ---------- */
@@ -689,7 +691,7 @@ function fitView() {
   }
   // Reserve the bands actually occupied by floating UI over the canvas.
   const wrapRect = wrap.getBoundingClientRect();
-  const insets = { pad: 16 };
+  const insets = { pad: 24 };
   const tools = $("#canvas-tools");
   if (tools) insets.top = Math.max(0, tools.getBoundingClientRect().bottom - wrapRect.top);
   let bottom = 0;
@@ -712,6 +714,27 @@ function centerNode(id) {
   renderEditor();
 }
 
+let lastDialPct = 0;
+function animateDial(pct, C) {
+  const ring = document.querySelector(".dial .ring-fg");
+  const num = document.querySelector(".dial-center b");
+  if (!ring || !num) { lastDialPct = pct; return; }
+  const from = lastDialPct;
+  if (view !== "dashboard") return; // animate when the dashboard is actually shown
+  lastDialPct = pct;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  ring.style.strokeDashoffset = String(C * (1 - pct / 100));
+  if (reduced || from === pct) { num.textContent = pct + "%"; return; }
+  const start = performance.now(), dur = 250;
+  const tick = now => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    num.textContent = Math.round(from + (pct - from) * eased) + "%";
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  num.textContent = from + "%";
+  requestAnimationFrame(tick);
+}
 function renderDashboard() {
   const map = currentMap(); if (!map) return;
   const stats = dashboardStats([map]);
@@ -740,8 +763,8 @@ function renderDashboard() {
     <div class="dash-top">
       <div class="dial" role="img" aria-label="完了率 ${stats.pct}%">
         <svg viewBox="0 0 168 168"><circle class="ring-bg" cx="84" cy="84" r="72"/>
-        <circle class="ring-fg" cx="84" cy="84" r="72" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - stats.pct / 100)}"/></svg>
-        <div class="dial-center"><b>${stats.pct}%</b><span>${stats.done} / ${stats.total}</span></div>
+        <circle class="ring-fg" cx="84" cy="84" r="72" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - lastDialPct / 100)}"/></svg>
+        <div class="dial-center"><b>${lastDialPct}%</b><span>${stats.done} / ${stats.total}</span></div>
       </div>
       <div class="dash-alerts">
         <button class="alert-row overdue" data-filter="overdue"><b>${stats.overdue.length}</b><span><span class="lbl">期限切れ</span><br><span class="sub">押すとマップで絞り込みます</span></span></button>
@@ -754,6 +777,7 @@ function renderDashboard() {
       <div class="dash-panel"><h2>状態別</h2>${statusRows}<h2 style="margin-top:var(--s6)">枝別</h2>${branchRows}</div>
       <div class="dash-panel"><h2>直近の期日</h2>${dueRows}</div>
     </div>`;
+  animateDial(stats.pct, C);
 }
 
 function renderTasks() {
@@ -817,7 +841,7 @@ function addNode(kind) {
 function ensureNodeVisible(id) {
   const wrap = $("#canvas-wrap"); const p = layoutCache && layoutCache.pos[id];
   if (!p || !wrap.clientWidth) return;
-  const margin = 18, topBand = 72;
+  const margin = 24, topBand = 80;
   let bottomBand = 24;
   const actions = $("#node-actions");
   if (actions && !actions.hidden) bottomBand = Math.max(bottomBand, wrap.clientHeight - (actions.offsetTop || wrap.clientHeight) + 12);
@@ -908,6 +932,7 @@ function openTaskPanel() {
   $("#task-assignee").value = t.assignee || "";
   $("#task-due").value = t.due || "";
   $("#task-progress").value = t.progress || 0;
+  $("#task-progress").style.setProperty("--fill", (t.progress || 0) + "%");
   $("#task-progress-out").textContent = (t.progress || 0) + "%";
   $("#node-note").value = node.note || "";
   $("#node-link").value = node.link || "";
@@ -1078,6 +1103,7 @@ function bindEvents() {
       const dx = e.clientX - dragNode.startX, dy = e.clientY - dragNode.startY;
       if (!dragNode.moved && Math.hypot(dx, dy) > 14) dragNode.moved = true;
       if (dragNode.moved) {
+        dragNode.el.style.transition = "none";
         dragNode.el.style.transform = `translate(${dx / cam.k}px,${dy / cam.k}px)`;
         dragNode.el.style.zIndex = 6;
         const under = document.elementFromPoint(e.clientX, e.clientY);
@@ -1202,7 +1228,10 @@ function bindEvents() {
   });
   $("#task-assignee").addEventListener("change", e => updateTask(node => { node.task.enabled = true; node.task.assignee = e.target.value.trim(); }));
   $("#task-due").addEventListener("change", e => updateTask(node => { node.task.enabled = true; node.task.due = e.target.value; }));
-  $("#task-progress").addEventListener("input", e => { $("#task-progress-out").textContent = e.target.value + "%"; });
+  $("#task-progress").addEventListener("input", e => {
+    e.target.style.setProperty("--fill", e.target.value + "%");
+    $("#task-progress-out").textContent = e.target.value + "%";
+  });
   $("#task-progress").addEventListener("change", e => updateTask(node => {
     node.task.enabled = true; node.task.progress = Number(e.target.value);
     if (node.task.progress === 100) node.task.status = "done";
