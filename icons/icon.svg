@@ -7,11 +7,11 @@
   </defs>
   <rect width="512" height="512" rx="112" fill="#f4f0e9"/>
   <rect x="56" y="56" width="400" height="400" rx="96" fill="#fbf8f2" filter="url(#soft)"/>
-  <path d="M196 256 C 256 256, 268 168, 336 168" fill="none" stroke="#9e5438" stroke-width="17" stroke-linecap="round"/>
-  <path d="M196 256 C 256 256, 268 256, 336 256" fill="none" stroke="#47756e" stroke-width="17" stroke-linecap="round"/>
-  <path d="M196 256 C 256 256, 268 344, 336 344" fill="none" stroke="#85631c" stroke-width="17" stroke-linecap="round"/>
+  <path d="M196 256 C 256 256, 268 168, 336 168" fill="none" stroke="#9c4636" stroke-width="17" stroke-linecap="round"/>
+  <path d="M196 256 C 256 256, 268 256, 336 256" fill="none" stroke="#35706a" stroke-width="17" stroke-linecap="round"/>
+  <path d="M196 256 C 256 256, 268 344, 336 344" fill="none" stroke="#7f6526" stroke-width="17" stroke-linecap="round"/>
   <circle cx="168" cy="256" r="46" fill="#fbf8f2" stroke="#f47732" stroke-width="15"/>
-  <circle cx="356" cy="168" r="30" fill="#9e5438"/>
-  <circle cx="356" cy="256" r="30" fill="#47756e"/>
-  <circle cx="356" cy="344" r="30" fill="#85631c"/>
+  <circle cx="356" cy="168" r="30" fill="#9c4636"/>
+  <circle cx="356" cy="256" r="30" fill="#35706a"/>
+  <circle cx="356" cy="344" r="30" fill="#7f6526"/>
 </svg>
