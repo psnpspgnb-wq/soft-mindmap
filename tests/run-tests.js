@@ -169,7 +169,7 @@ check("fit keeps whole map inside narrow viewports", () => {
   assert(wide.maxX * fit.k + fit.x <= 360 - 15);
 });
 
-check("version is 0.6.0", () => assert.strictEqual(M.VERSION, "0.6.0"));
+check("version is 0.7.0", () => assert.strictEqual(M.VERSION, "0.7.0"));
 check("branch lines are strong in export", () => {
   const map = M.makeMap("x", M.TEMPLATES[2]);
   const svg = M.buildExportSVG(map, true, false);
@@ -202,7 +202,7 @@ check("legacy branch colours migrate to white/orange palette", () => {
   // every legacy colour maps somewhere in the new palette
   Object.values(M.LEGACY_BRANCH_COLORS).forEach(i => assert(M.BRANCH_COLORS[i] && M.BRANCH_COLORS_DARK[i]));
 });
-check("palette contrast on soft UI ceramic / warm dark grounds (v0.6.0 tokens)", () => {
+check("palette contrast on soft UI ceramic / warm dark grounds (v0.7.0 tokens)", () => {
   const lum = hex => {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -290,6 +290,46 @@ check("node action bar only for a live selection in the editor", () => {
   assert(!M.shouldShowNodeActions(map, null, "editor"), "deselected hides bar");
   assert(!M.shouldShowNodeActions(map, "gone", "editor"), "stale id hides bar");
   assert(!M.shouldShowNodeActions(map, map.rootId, "tasks"), "other view hides bar");
+});
+
+check("node aria label carries task state for announcements", () => {
+  const map = M.makeMap("P", M.TEMPLATES[2]);
+  const root = map.nodes[map.rootId];
+  const work = root.children.map(id => map.nodes[id]).find(n => n.text === "作業");
+  const leaf = map.nodes[work.children[0]];
+  leaf.task = { enabled: true, status: "doing", assignee: "佐藤", due: "2027-01-10", priority: "high", progress: 50 };
+  const label = M.nodeAriaLabel(map, leaf, true);
+  ["選択中", "進行中", "担当は佐藤", "期日は2027/01/10", "優先度 高", "進捗50%"]
+    .forEach(t => assert(label.includes(t), t + " in: " + label));
+  assert(M.nodeAriaLabel(map, root, false).includes("中心テーマ"));
+  work.collapsed = true;
+  assert(M.nodeAriaLabel(map, work, false).includes("折りたたみ中"));
+});
+check("dialog focus trap wraps both ways and pulls focus in", () => {
+  assert.strictEqual(M.nextTrapIndex(4, 3, false), 0, "Tab at last wraps to first");
+  assert.strictEqual(M.nextTrapIndex(4, 0, true), 3, "Shift+Tab at first wraps to last");
+  assert.strictEqual(M.nextTrapIndex(4, 1, false), null, "middle moves naturally");
+  assert.strictEqual(M.nextTrapIndex(4, 2, true), null, "middle shift moves naturally");
+  assert.strictEqual(M.nextTrapIndex(4, -1, false), 0, "focus outside pulled to first");
+  assert.strictEqual(M.nextTrapIndex(4, -1, true), 3, "focus outside shift pulled to last");
+  assert.strictEqual(M.nextTrapIndex(0, -1, false), -1, "no focusables");
+  assert.strictEqual(M.nextTrapIndex(1, 0, false), 0, "single element traps to itself");
+});
+check("canvas keyboard model: edit vs sibling, Tab escape hatch", () => {
+  const kb = { shift: false, hasSelection: true, keyboardFocus: true };
+  const mouse = { shift: false, hasSelection: true, keyboardFocus: false };
+  assert.strictEqual(M.canvasKeyAction("Enter", kb), "edit", "keyboard Enter edits");
+  assert.strictEqual(M.canvasKeyAction("Enter", { ...kb, shift: true }), "sibling", "Shift+Enter sibling");
+  assert.strictEqual(M.canvasKeyAction("Enter", mouse), "sibling", "mouse-focus Enter keeps sibling habit");
+  assert.strictEqual(M.canvasKeyAction("F2", mouse), "edit");
+  assert.strictEqual(M.canvasKeyAction("Tab", kb), "child", "Tab adds child while selected");
+  assert.strictEqual(M.canvasKeyAction("Tab", { ...kb, shift: true }), null, "Shift+Tab leaves canvas");
+  assert.strictEqual(M.canvasKeyAction("Tab", { ...kb, hasSelection: false }), null, "deselected Tab leaves canvas");
+  assert.strictEqual(M.canvasKeyAction("Escape", kb), "deselect");
+  assert.strictEqual(M.canvasKeyAction("Escape", { ...kb, hasSelection: false }), null);
+  assert.strictEqual(M.canvasKeyAction("Delete", kb), "delete");
+  assert.strictEqual(M.canvasKeyAction("ArrowRight", kb), "move-right");
+  assert.strictEqual(M.canvasKeyAction("Enter", { ...kb, hasSelection: false }), null);
 });
 
 console.log(`\n${passed} tests passed`);

@@ -1,7 +1,7 @@
 "use strict";
-/* Soft Mind v0.6.0 — no dependencies, works offline. Data stays on this device. */
-const VERSION = "0.6.0";
-/* v0.6.0 palette: soft UI material (warm-white ceramic ground #f4f0e9) is the
+/* Soft Mind v0.7.0 — no dependencies, works offline. Data stays on this device. */
+const VERSION = "0.7.0";
+/* v0.7.0 palette: soft UI material (warm-white ceramic ground #f4f0e9) is the
    non-negotiable theme; orange only on the active thing. Branch colours are
    desaturated so the canvas stays calm; they only carry distinction.
    See docs/DESIGN.md for tokens. */
@@ -474,13 +474,69 @@ function avatarColor(name) {
 function shouldShowNodeActions(map, selectedId, view) {
   return view === "editor" && !!selectedId && !!(map && map.nodes[selectedId]);
 }
+
+/* ---------- accessibility helpers (Issue #19) ---------- */
+/* Spoken label for a canvas node: text plus the state a sighted user reads
+   from badges, so selection announcements carry the same information. */
+function nodeAriaLabel(map, node, selected) {
+  const parts = [node.text || "（空）"];
+  if (node.id === map.rootId) parts.push("中心テーマ");
+  if (selected) parts.push("選択中");
+  if (node.task && node.task.enabled) {
+    const t = node.task;
+    parts.push("タスク、状態は" + (STATUS_LABEL[t.status] || t.status));
+    if (t.assignee) parts.push("担当は" + t.assignee);
+    if (t.due) parts.push("期日は" + t.due.replace(/-/g, "/"));
+    if (t.priority === "high") parts.push(PRIORITY_LABEL.high);
+    if (typeof t.progress === "number" && t.progress > 0 && t.status !== "done")
+      parts.push("進捗" + t.progress + "%");
+  } else {
+    const prog = taskProgress(map, node);
+    if (prog !== null && node.children.length) parts.push("配下の進捗" + prog + "%");
+  }
+  if (node.children.length)
+    parts.push(node.collapsed ? "折りたたみ中、配下" + descendants(map, node.id).length + "件"
+      : "子ノード" + node.children.length + "件");
+  return parts.join("、");
+}
+/* Focus trap: given the focusable count inside a dialog, the index that
+   currently holds focus (-1 when focus is outside) and the Tab direction,
+   return the index focus must wrap to, or null to let Tab move naturally. */
+function nextTrapIndex(count, current, shift) {
+  if (!count) return -1;
+  if (current < 0 || current >= count) return shift ? count - 1 : 0;
+  if (shift && current === 0) return count - 1;
+  if (!shift && current === count - 1) return 0;
+  return null;
+}
+/* Canvas keyboard model. `keyboardFocus` is true when the canvas was reached
+   by keyboard (:focus-visible): then Enter edits (F2 also edits) and
+   Shift+Enter adds a sibling. With mouse focus the long-standing Enter =
+   sibling shortcut is kept, so neither habit breaks. Tab adds a child only
+   while a node is selected; Escape deselects and Tab then leaves the canvas,
+   Shift+Tab always leaves. Returns an action name or null (natural key). */
+function canvasKeyAction(key, opts) {
+  const o = opts || {};
+  if (key === "Tab") return (!o.shift && o.hasSelection) ? "child" : null;
+  if (key === "Enter") {
+    if (!o.hasSelection) return null;
+    if (o.shift) return "sibling";
+    return o.keyboardFocus ? "edit" : "sibling";
+  }
+  if (key === "F2") return o.hasSelection ? "edit" : null;
+  if (key === "Escape") return o.hasSelection ? "deselect" : null;
+  if (key === "Delete" || key === "Backspace") return o.hasSelection ? "delete" : null;
+  if (key && key.startsWith("Arrow")) return "move-" + key.slice(5).toLowerCase();
+  return null;
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { VERSION, TEMPLATES, makeMap, makeNode, walk, descendants, branchColor, taskProgress,
     dueState, collectTasks, dashboardStats, branchStats, mapToMarkdown, aiMarkdown, parseMarkdown,
     mapToJSON, validateAndBuildMap, tasksToCSV, tasksToMarkdownTable, sortSiblings, findCleanup,
     removeNodes, recolorBranches, foldToDepth, layoutMap, buildExportSVG, todayStr,
     estimateNodeSize, badgeLabels, computeFit, BRANCH_COLORS, BRANCH_COLORS_DARK, EDGE_WIDTH,
-    addNodeToMap, addHandlePositions, isDoubleTap, LEGACY_BRANCH_COLORS, shouldShowNodeActions };
+    addNodeToMap, addHandlePositions, isDoubleTap, LEGACY_BRANCH_COLORS, shouldShowNodeActions,
+    nodeAriaLabel, nextTrapIndex, canvasKeyAction };
 }
 
 /* ================= UI ================= */
@@ -620,15 +676,18 @@ function renderHome() {
       `<i style="background:${branchColor(map, map.nodes[cid])}"></i>`).join("") || `<i style="background:#d8d8d4"></i>`;
     const count = Object.keys(map.nodes).length;
     const date = new Date(map.updatedAt).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" });
-    return `<div class="map-card" role="button" tabindex="0" data-open="${map.id}" aria-label="${esc(map.title)}を開く">
-      <div class="branches">${bars}</div>
-      <h2>${esc(map.title)}</h2>
-      <div class="meta"><span>ノード ${count}</span><span>タスク ${stats.total}</span><span>${date} 更新</span></div>
-      <div class="card-foot">
-        <div class="progress-track"><i style="width:${stats.pct}%"></i></div>
-        <span class="pct">${stats.total ? stats.pct + "%" : "—"}</span>
-        <button class="icon-btn card-menu" data-menu="${map.id}" aria-label="マップの操作">${icon("dots")}</button>
-      </div></div>`;
+    return `<div class="map-card-wrap">
+      <button type="button" class="map-card" data-open="${map.id}" aria-label="${esc(map.title)}を開く">
+        <span class="branches" aria-hidden="true">${bars}</span>
+        <span class="card-title">${esc(map.title)}</span>
+        <span class="meta"><span>ノード ${count}</span><span>タスク ${stats.total}</span><span>${date} 更新</span></span>
+        <span class="card-foot">
+          <span class="progress-track" aria-hidden="true"><i style="width:${stats.pct}%"></i></span>
+          <span class="pct">${stats.total ? stats.pct + "%" : "—"}</span>
+        </span>
+      </button>
+      <button type="button" class="icon-btn card-menu" data-menu="${map.id}" aria-label="「${esc(map.title)}」の操作">${icon("dots")}</button>
+    </div>`;
   }).join("");
 }
 
@@ -661,7 +720,7 @@ function addHandlesHtml(map, pos) {
   handleShownFor = selectedId;
   const spots = addHandlePositions(p, selectedId === map.rootId, node.children.length > 0);
   const hit = Math.min(64, Math.max(46, 46 / cam.k));
-  const btn = (kind, spot, label) => spot ? `<button class="add-handle${animate ? " pop" : ""}" data-add="${kind}"
+  const btn = (kind, spot, label) => spot ? `<button type="button" tabindex="-1" class="add-handle${animate ? " pop" : ""}" data-add="${kind}"
     aria-label="${label}" title="${label}"
     style="left:${spot.x - hit / 2}px;top:${spot.y - hit / 2}px;width:${hit}px;height:${hit}px;--hit:${hit}px">${icon("plus")}</button>` : "";
   return btn("child", spots.child, "子ノードを追加") + btn("sibling", spots.sibling, "兄弟ノードを追加");
@@ -675,7 +734,7 @@ function renderEditor() {
   world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
   $("#zoom-label").textContent = Math.round(cam.k * 100) + "%";
   let edges = "", html = "";
-  walk(map, node => {
+  walk(map, (node, depth) => {
     const p = pos[node.id]; if (!p) return;
     if (!node.collapsed) node.children.forEach(cid => {
       const c = pos[cid]; if (!c) return;
@@ -688,10 +747,12 @@ function renderEditor() {
     const cls = ["node", node.id === map.rootId ? "root" : "", node.id === selectedId ? "selected" : "",
       node.collapsed ? "collapsed" : "", node.task && node.task.enabled && node.task.status === "done" ? "done" : "",
       filterIds && !filterIds.has(node.id) ? "dim" : ""].join(" ");
-    html += `<div class="${cls}" data-node="${node.id}" role="button" tabindex="-1" aria-label="${esc(node.text)}"
+    html += `<div class="${cls}" data-node="${node.id}" role="treeitem" tabindex="-1"
+      aria-level="${depth + 1}" aria-selected="${node.id === selectedId}"${node.children.length ? ` aria-expanded="${!node.collapsed}"` : ""}
+      aria-label="${esc(nodeAriaLabel(map, node, node.id === selectedId))}"
       style="left:${p.x}px;top:${p.y}px;width:${p.w}px;min-height:${p.h}px;--branch:${branchColor(map, node)}">
       <div class="node-text">${esc(node.text) || "（空）"}</div>${nodeBadges(map, node)}
-      ${node.children.length ? `<button class="fold-btn" data-fold="${node.id}" aria-label="${node.collapsed ? "展開" : "折りたたむ"}">${node.collapsed ? "+" + hiddenKids : icon("fold")}</button>` : ""}
+      ${node.children.length ? `<span class="fold-btn" data-fold="${node.id}" aria-hidden="true" title="${node.collapsed ? "展開" : "折りたたむ"}">${node.collapsed ? "+" + hiddenKids : icon("fold")}</span>` : ""}
     </div>`;
   });
   edgesEl.innerHTML = edges;
@@ -854,8 +915,19 @@ function closeSheets() {
   if ($("#sheet-backdrop").hidden) return;
   $("#sheet-backdrop").hidden = true;
   $$(".sheet").forEach(s => { s.hidden = true; });
-  if (sheetReturnFocus && sheetReturnFocus.focus) sheetReturnFocus.focus();
+  if (sheetReturnFocus && sheetReturnFocus.focus && document.contains(sheetReturnFocus))
+    sheetReturnFocus.focus();
   sheetReturnFocus = null;
+}
+function trapSheetTab(e) {
+  const sheet = $$(".sheet").find(s => !s.hidden);
+  if (!sheet) return;
+  const focusables = Array.from(sheet.querySelectorAll(
+    "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])"))
+    .filter(el => el.getClientRects().length > 0);
+  const idx = nextTrapIndex(focusables.length, focusables.indexOf(document.activeElement), e.shiftKey);
+  if (idx === -1) { e.preventDefault(); sheet.focus && sheet.focus(); return; }
+  if (idx !== null) { e.preventDefault(); focusables[idx].focus(); }
 }
 
 /* ---------- node operations ---------- */
@@ -933,16 +1005,27 @@ function startEdit(id, selectAll) {
   ta.addEventListener("blur", () => commit(true));
   ta.addEventListener("pointerdown", e => e.stopPropagation());
 }
+function announceSelection() {
+  const live = $("#canvas-live"); const map = currentMap();
+  if (!live || !map) return;
+  const node = map.nodes[selectedId];
+  live.textContent = node ? nodeAriaLabel(map, node, true) : "選択を解除しました";
+}
 function selectNode(id, center) {
   if (center) pendingReturnFit = false;
   selectedId = id; renderEditor();
   if (center) centerNode(id);
+  announceSelection();
+}
+function deselectNode() {
+  if (!selectedId) return;
+  selectedId = null; renderEditor(); announceSelection();
 }
 function moveSelection(dir) {
   const map = currentMap(); const node = map.nodes[selectedId]; if (!node) return;
   let target = null;
   if (dir === "left") target = node.parentId;
-  else if (dir === "right") { if (node.collapsed) { node.collapsed = false; renderAll(); markDirty(); return; } target = node.children[0]; }
+  else if (dir === "right") { if (node.collapsed) { node.collapsed = false; renderAll(); markDirty(); announceSelection(); return; } target = node.children[0]; }
   else {
     const parent = map.nodes[node.parentId];
     if (parent) {
@@ -951,6 +1034,7 @@ function moveSelection(dir) {
     }
   }
   if (target) selectNode(target, true);
+  else { const live = $("#canvas-live"); if (live) live.textContent = "これ以上その方向へは移動できません"; }
 }
 
 /* task panel */
@@ -1101,6 +1185,7 @@ function bindEvents() {
   let blankTap = null, lastBlankTap = null; // blank single tap deselects, double tap adds a branch
   wrap.addEventListener("pointerdown", e => {
     if (e.target.closest("#canvas-tools") || e.target.closest("#node-actions") || e.target.closest(".node-editor") || e.target.closest(".add-handle")) return;
+    if (document.activeElement !== wrap) wrap.focus({ preventScroll: true });
     wrap.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const nodeEl = e.target.closest("[data-node]");
@@ -1167,7 +1252,7 @@ function bindEvents() {
       if (!blankTap.moved && tap.time - blankTap.time < 700 && pointers.size === 0) {
         if (isDoubleTap(lastBlankTap, tap)) { lastBlankTap = null; blankTap = null; dragNode = null; panStart = null; addNode("branch"); return; }
         lastBlankTap = tap;
-        if (selectedId) { selectedId = null; renderEditor(); }
+        deselectNode();
       } else lastBlankTap = null;
       blankTap = null;
     }
@@ -1266,20 +1351,37 @@ function bindEvents() {
   $$(".sheet-close").forEach(b => b.addEventListener("click", closeSheets));
 
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !$("#sheet-backdrop").hidden) { e.preventDefault(); closeSheets(); return; }
+    const sheetOpen = !$("#sheet-backdrop").hidden;
+    if (e.key === "Escape" && sheetOpen) { e.preventDefault(); closeSheets(); return; }
+    if (e.key === "Tab" && sheetOpen) { trapSheetTab(e); return; }
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
-    if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); markDirty(); toast("保存しました。"); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("#btn-search").click(); return; }
     if (view !== "editor") return;
-    if (e.key === "Tab") { e.preventDefault(); addNode("child"); }
-    else if (e.key === "Enter") { e.preventDefault(); addNode("sibling"); }
-    else if (e.key === "F2") { e.preventDefault(); startEdit(selectedId); }
-    else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteNode(selectedId); }
-    else if (e.key.startsWith("Arrow")) { e.preventDefault(); moveSelection(e.key.slice(5).toLowerCase()); }
+    /* Editor shortcuts apply on the canvas itself (or bare body after a mouse
+       click). Focus on a real button keeps native Enter/Space/Tab behaviour. */
+    const onCanvas = e.target === wrap;
+    const bareBody = e.target === document.body;
+    if (!onCanvas && !bareBody) return;
+    const map = currentMap();
+    const hasSelection = !!(map && map.nodes[selectedId]);
+    if (e.key.startsWith("Arrow") && !hasSelection) {
+      e.preventDefault(); selectNode(map.rootId, true); return;
+    }
+    const action = canvasKeyAction(e.key, {
+      shift: e.shiftKey, hasSelection,
+      keyboardFocus: onCanvas && wrap.matches(":focus-visible") });
+    if (!action) return; // natural key: Tab leaves the canvas, etc.
+    e.preventDefault();
+    if (action === "child") addNode("child");
+    else if (action === "sibling") addNode("sibling");
+    else if (action === "edit") startEdit(selectedId);
+    else if (action === "delete") deleteNode(selectedId);
+    else if (action === "deselect") deselectNode();
+    else if (action.startsWith("move-")) moveSelection(action.slice(5));
   });
 
   /* task panel */
